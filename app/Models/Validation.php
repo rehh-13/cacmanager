@@ -6,10 +6,11 @@ use Illuminate\Database\Eloquent\Factories\HasFactory;
 use Illuminate\Database\Eloquent\Model;
 use Illuminate\Database\Eloquent\Relations\BelongsTo;
 use RuntimeException;
+use App\Traits\LogsCacActivity;
 
 class Validation extends Model
 {
-    use HasFactory;
+    use HasFactory , LogsCacActivity;
 
     protected $table = 'validations';
     protected $primaryKey = 'id_validation';

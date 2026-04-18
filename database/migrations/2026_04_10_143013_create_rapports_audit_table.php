@@ -13,7 +13,7 @@ return new class extends Migration {
                 ->constrained('audits', 'id_audit')->cascadeOnDelete();
 
             $table->enum('type_rapport', ['Mi-Parcours', 'final']);
-            $table->enum('conclusion', ['conforme', 'non_conforme'])->nullable();
+            $table->enum('conclusion', ['approuve', 'non_conforme'])->nullable();
             $table->string('titre');
             $table->longText('contenu');
             $table->text('synthese')->nullable();

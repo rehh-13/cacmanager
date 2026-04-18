@@ -6,10 +6,11 @@ use Illuminate\Database\Eloquent\Factories\HasFactory;
 use Illuminate\Database\Eloquent\Model;
 use Illuminate\Database\Eloquent\Relations\BelongsTo;
 use Illuminate\Database\Eloquent\Relations\BelongsToMany;
+use App\Traits\LogsCacActivity;
 
 class EquipeCac extends Model
 {
-    use HasFactory;
+    use HasFactory , LogsCacActivity;
 
     protected $table = 'equipes_cac';
     protected $primaryKey = 'id_equipe_cac';
@@ -55,4 +56,9 @@ class EquipeCac extends Model
     {
         return $this->membres()->wherePivot('is_lead', true)->first();
     }
+
+    public function getRouteKeyName(): string
+{
+    return 'id_equipe_cac';
+}
 }

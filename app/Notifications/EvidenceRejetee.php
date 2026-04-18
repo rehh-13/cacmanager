@@ -1,0 +1,42 @@
+<?php
+
+namespace App\Notifications;
+
+use App\Models\Validation;
+use Illuminate\Bus\Queueable;
+use Illuminate\Notifications\Messages\MailMessage;
+use Illuminate\Notifications\Notification;
+
+class EvidenceRejetee extends Notification
+{
+    use Queueable;
+
+    public function __construct(public Validation $validation) {}
+
+    public function via(object $notifiable): array
+    {
+        return ['mail'];
+    }
+
+    public function toMail(object $notifiable): MailMessage
+    {
+        $evidence = $this->validation->evidence;
+        $besoin = $evidence->besoin;
+        $audit = $besoin->audit;
+        $url = url('/besoins/' . $besoin->id_besoin);
+
+        return (new MailMessage)
+            ->subject('❌ Évidence rejetée — ' . $evidence->nom_original)
+            ->greeting('Bonjour ' . ($notifiable->prenom ?? '') . ',')
+            ->line('Votre évidence a été **rejetée** par l\'auditeur IT et nécessite une correction.')
+            ->line('**Audit :** ' . $audit->reference_audit . ' — ' . $audit->filiale->nom_filiale)
+            ->line('**Besoin :** ' . $besoin->intitule)
+            ->line('**Fichier :** ' . $evidence->nom_original . ' (v' . $evidence->version . ')')
+            ->line('**Rejetée par :** ' . $this->validation->validateur->full_name)
+            ->line('**Motif du rejet :**')
+            ->line('> ' . $this->validation->commentaire)
+            ->action('Corriger et recharger une nouvelle version', $url)
+            ->line('Merci de prendre en compte le commentaire et de soumettre une nouvelle version corrigée dans les meilleurs délais.')
+            ->salutation('— L\'équipe CAC Manager');
+    }
+}

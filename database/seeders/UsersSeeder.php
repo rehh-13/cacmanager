@@ -12,7 +12,6 @@ class UsersSeeder extends Seeder
 {
     public function run(): void
     {
-        // 1. Admin IT (accès global)
         $admin = User::create([
             'nom'           => 'ADMIN',
             'prenom'        => 'Super',
@@ -23,33 +22,27 @@ class UsersSeeder extends Seeder
         ]);
         $admin->assignRole('admin_it');
 
-        // 2. Gestionnaire Audit
         $gestionnaire = User::create([
-            'nom'           => 'KOUAME',
-            'prenom'        => 'Marie',
-            'email'         => 'gestionnaire@cac-app.test',
-            'password'      => Hash::make('password'),
-            'type_compte'   => 'interne',
+            'nom' => 'KOUAME', 'prenom' => 'Marie',
+            'email' => 'gestionnaire@cac-app.test',
+            'password' => Hash::make('password'),
+            'type_compte' => 'interne',
         ]);
         $gestionnaire->assignRole('gestionnaire_audit');
 
-        // 3. Auditeur IT
         $auditeur = User::create([
-            'nom'           => 'DIALLO',
-            'prenom'        => 'Amadou',
-            'email'         => 'auditeur@cac-app.test',
-            'password'      => Hash::make('password'),
-            'type_compte'   => 'interne',
+            'nom' => 'DIALLO', 'prenom' => 'Amadou',
+            'email' => 'auditeur@cac-app.test',
+            'password' => Hash::make('password'),
+            'type_compte' => 'interne',
         ]);
         $auditeur->assignRole('auditeur_it');
 
-        // 4. IT Filiale (périmètre = NSIA-CI)
         $itFiliale = User::create([
-            'nom'           => 'YAO',
-            'prenom'        => 'Jean',
-            'email'         => 'it.ci@cac-app.test',
-            'password'      => Hash::make('password'),
-            'type_compte'   => 'interne',
+            'nom' => 'YAO', 'prenom' => 'Jean',
+            'email' => 'it.ci@cac-app.test',
+            'password' => Hash::make('password'),
+            'type_compte' => 'interne',
         ]);
         $itFiliale->assignRole('it_filiale');
         $filialeCi = Filiale::where('code_filiale', 'NSIA-CI')->first();
@@ -60,14 +53,12 @@ class UsersSeeder extends Seeder
             ]);
         }
 
-        // 5. CAC externe (Deloitte)
         $deloitte = EntrepriseCac::where('raison_sociale', 'DELOITTE')->first();
         $cac = User::create([
-            'nom'               => 'MARTIN',
-            'prenom'            => 'Sophie',
-            'email'             => 'cac@deloitte.test',
-            'password'          => Hash::make('password'),
-            'type_compte'       => 'externe',
+            'nom' => 'MARTIN', 'prenom' => 'Sophie',
+            'email' => 'cac@deloitte.test',
+            'password' => Hash::make('password'),
+            'type_compte' => 'externe',
             'id_entreprise_cac' => $deloitte?->id_entreprise_cac,
         ]);
         $cac->assignRole('cac');

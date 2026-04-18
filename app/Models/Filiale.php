@@ -32,4 +32,9 @@ class Filiale extends Model
     {
         return $query->where('statut', 'active');
     }
+
+    public function getRouteKeyName(): string
+{
+    return 'id_filiale';
+}
 }

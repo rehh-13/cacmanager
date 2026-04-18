@@ -9,13 +9,16 @@ use Illuminate\Database\Eloquent\SoftDeletes;
 use Illuminate\Http\UploadedFile;
 use Illuminate\Support\Facades\Storage;
 use Illuminate\Database\Eloquent\Relations\HasMany;
+use App\Traits\LogsCacActivity;
 
 class Evidence extends Model
 {
-    use HasFactory, SoftDeletes;
+    use HasFactory, SoftDeletes , LogsCacActivity;
 
     protected $table = 'evidences';
     protected $primaryKey = 'id_evidence';
+
+    protected $logExcept = ['chemin_stockage', 'uploaded_at', 'created_at' ];
 
     protected $fillable = [
         'id_besoin',

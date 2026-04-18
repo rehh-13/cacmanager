@@ -7,13 +7,15 @@ use Illuminate\Database\Eloquent\Model;
 use Illuminate\Database\Eloquent\Relations\BelongsTo;
 use Illuminate\Database\Eloquent\Relations\HasMany;
 use Illuminate\Database\Eloquent\SoftDeletes;
+use App\Traits\LogsCacActivity;
 
 class RapportAudit extends Model
 {
-    use HasFactory, SoftDeletes;
+    use HasFactory, SoftDeletes , LogsCacActivity;
 
     protected $table = 'rapports_audit';
     protected $primaryKey = 'id_rapport';
+    protected $logExcept = ['contenu', 'updated_at', 'created_at'];
 
     protected $fillable = [
         'id_audit',

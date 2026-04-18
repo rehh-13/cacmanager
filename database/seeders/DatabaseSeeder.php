@@ -5,6 +5,7 @@ namespace Database\Seeders;
 use App\Models\User;
 use Illuminate\Database\Console\Seeds\WithoutModelEvents;
 use Illuminate\Database\Seeder;
+use Illuminate\Database\Eloquent\Model;
 
 class DatabaseSeeder extends Seeder
 {
@@ -15,15 +16,14 @@ class DatabaseSeeder extends Seeder
      */
 public function run(): void
 {
+    // 🔑 Force la réactivation du vrai event dispatcher.
+    // Spatie\Permission utilise un NullDispatcher qui désactive
+    // silencieusement tous les events Eloquent (et donc Spatie\ActivityLog).
+    Model::setEventDispatcher(app('events'));
+
     $this->call([
-        ReferentielsSeeder::class,
         RolesPermissionsSeeder::class,
-        UsersSeeder::class,
-        PeriodesEquipesSeeder::class,
-        AuditsBesoinsSeeder::class,
-        EvidencesSeeder::class,
-        ValidationsSeeder::class,
-        ObservationsRapportsSeeder::class,
+        SuperAdminSeeder::class,
     ]);
 }
 }

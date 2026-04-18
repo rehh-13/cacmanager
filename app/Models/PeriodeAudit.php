@@ -7,10 +7,11 @@ use Illuminate\Database\Eloquent\Model;
 use Illuminate\Database\Eloquent\Relations\BelongsTo;
 use Illuminate\Database\Eloquent\Relations\HasMany;
 use Illuminate\Database\Eloquent\SoftDeletes;
+use App\Traits\LogsCacActivity;
 
 class PeriodeAudit extends Model
 {
-    use HasFactory, SoftDeletes;
+    use HasFactory, SoftDeletes , LogsCacActivity;
 
     protected $table = 'periodes_audit';
     protected $primaryKey = 'id_periode';
@@ -66,4 +67,9 @@ class PeriodeAudit extends Model
     {
         return $query->where('statut_periode', 'disponible_cac');
     }
+
+    public function getRouteKeyName(): string
+{
+    return 'id_periode';
+}
 }

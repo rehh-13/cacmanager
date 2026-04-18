@@ -31,4 +31,9 @@ class EntrepriseCac extends Model
     {
         return $query->where('statut', 'active');
     }
+
+    public function getRouteKeyName(): string
+{
+    return 'id_entreprise_cac';
+}
 }

@@ -11,10 +11,11 @@ use Illuminate\Foundation\Auth\User as Authenticatable;
 use Illuminate\Notifications\Notifiable;
 use Laravel\Sanctum\HasApiTokens;
 use Spatie\Permission\Traits\HasRoles;
+use App\Traits\LogsCacActivity;
 
 class User extends Authenticatable
 {
-    use HasApiTokens, HasFactory, Notifiable, SoftDeletes, HasRoles;
+    use HasApiTokens, HasFactory, Notifiable, SoftDeletes, HasRoles , LogsCacActivity;
 
     protected $fillable = [
         'nom',
@@ -31,6 +32,9 @@ class User extends Authenticatable
         'password',
         'remember_token',
     ];
+
+    // Champs sensibles à ne jamais logger
+    protected $logExcept = ['password', 'remember_token', 'updated_at', 'created_at'];
 
     protected function casts(): array
     {

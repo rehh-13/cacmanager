@@ -35,6 +35,11 @@ class ValidationService
 
             $evidence->valider();
 
+            $audit = $evidence->besoin->audit;
+            if ($audit && $audit->statut_audit === 'en_preparation') {
+                $audit->update(['statut_audit' => 'en_validation']);
+            }
+
             return $validation;
         });
     }

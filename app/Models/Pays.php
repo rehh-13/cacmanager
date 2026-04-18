@@ -41,4 +41,9 @@ class Pays extends Model
     {
         return $query->where('statut', 'actif');
     }
+
+    public function getRouteKeyName(): string
+{
+    return 'id_pays';
+}
 }

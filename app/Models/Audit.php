@@ -7,10 +7,11 @@ use Illuminate\Database\Eloquent\Model;
 use Illuminate\Database\Eloquent\Relations\BelongsTo;
 use Illuminate\Database\Eloquent\Relations\HasMany;
 use Illuminate\Database\Eloquent\SoftDeletes;
+use App\Traits\LogsCacActivity;
 
 class Audit extends Model
 {
-    use HasFactory, SoftDeletes;
+    use HasFactory, SoftDeletes , LogsCacActivity;
 
     protected $table = 'audits';
     protected $primaryKey = 'id_audit';
@@ -91,6 +92,64 @@ public function rapportFinal(): ?RapportAudit
             'statut_audit' => 'publie_cac',
             'publie_at'    => now(),
         ]);
+    }
+
+    /**
+     * Bascule automatiquement en "en_validation" quand la première évidence est soumise.
+     */
+    public function passerEnValidationSiPossible(): bool
+    {
+        if ($this->statut_audit !== 'en_preparation') {
+            return false;
+        }
+
+        $aAuMoinsUneSoumise = \App\Models\Evidence::query()
+            ->whereIn('id_besoin', $this->besoins()->pluck('id_besoin'))
+            ->where('statut_evidence', 'soumise')
+            ->where('is_active', true)
+            ->exists();
+
+        if ($aAuMoinsUneSoumise) {
+            $this->update(['statut_audit' => 'en_validation']);
+            return true;
+        }
+
+        return false;
+    }
+
+    /**
+     * Bascule automatiquement en "publie_cac" quand toutes les évidences sont validées.
+     * Requiert au moins 1 besoin avec 1 évidence validée.
+     */
+    public function publierSiToutValide(): bool
+    {
+        if ($this->statut_audit !== 'en_validation') {
+            return false;
+        }
+
+        $besoinIds = $this->besoins()->pluck('id_besoin');
+
+        if ($besoinIds->isEmpty()) {
+            return false;
+        }
+
+        $evidencesActives = \App\Models\Evidence::query()
+            ->whereIn('id_besoin', $besoinIds)
+            ->where('is_active', true)
+            ->get();
+
+        if ($evidencesActives->count() < $besoinIds->count()) {
+            return false;
+        }
+
+        $toutesValidees = $evidencesActives->every(fn($e) => $e->statut_evidence === 'validee');
+
+        if ($toutesValidees) {
+            $this->publier();
+            return true;
+        }
+
+        return false;
     }
 
     public function cloturer(): void
