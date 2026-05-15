@@ -1,4 +1,5 @@
 <?php
+use App\Http\Controllers\Auth\SocialAuthController;
 use App\Http\Controllers\Web\DashboardController;
 use App\Http\Controllers\ProfileController;
 use App\Http\Controllers\Web\AuditController;
@@ -16,6 +17,10 @@ use Inertia\Inertia;
 
 
 
+
+// Microsoft OAuth
+Route::get('/auth/microsoft/redirect', [SocialAuthController::class, 'redirect'])->name('auth.microsoft.redirect');
+Route::get('/auth/microsoft/callback', [SocialAuthController::class, 'callback'])->name('auth.microsoft.callback');
 
 Route::get('/', function () {
     if (auth()->check()) {
@@ -40,9 +45,11 @@ Route::middleware('auth')->group(function () {
 
     // ─── Audits ────────────────────────────────────────
     Route::get('/audits', [AuditController::class, 'index'])->name('audits.index');
+    Route::get('/audits/next-reference', [AuditController::class, 'nextReference'])->name('audits.next-reference');
     Route::get('/audits/{audit}', [AuditController::class, 'show'])->name('audits.show');
     Route::post('/audits/{audit}/publier', [AuditController::class, 'publier'])->name('audits.publier');
     Route::post('/audits/{audit}/cloturer', [AuditController::class, 'cloturer'])->name('audits.cloturer');
+    Route::post('/audits/{audit}/reaudit', [AuditController::class, 'reaudit'])->name('audits.reaudit');
     Route::post('/audits', [AuditController::class, 'store'])->name('audits.store');
 
     // ─── Besoins + actions sur évidences ──────────────
@@ -55,6 +62,7 @@ Route::middleware('auth')->group(function () {
     Route::post('/evidences/{evidence}/soumettre', [BesoinController::class, 'soumettreEvidence'])->name('evidences.soumettre');
     Route::post('/evidences/{evidence}/valider', [BesoinController::class, 'validerEvidence'])->name('evidences.valider');
     Route::post('/evidences/{evidence}/rejeter', [BesoinController::class, 'rejeterEvidence'])->name('evidences.rejeter');
+    Route::get('/evidences/{evidence}/download', [BesoinController::class, 'downloadEvidence'])->name('evidences.download');
 
     // ─── Évidences (liste) ─────────────────────────────
     Route::get('/evidences', [EvidenceController::class, 'index'])->name('evidences.index');
@@ -62,6 +70,7 @@ Route::middleware('auth')->group(function () {
     // ─── Observations ──────────────────────────────────
     Route::get('/observations', [ObservationController::class, 'index'])->name('observations.index');
     Route::post('/observations', [ObservationController::class, 'store'])->name('observations.store');
+    Route::patch('/observations/{observation}/suivi', [ObservationController::class, 'updateSuivi'])->name('observations.suivi');
     Route::delete('/observations/{observation}', [ObservationController::class, 'destroy'])->name('observations.destroy');
 
     // ─── Rapports ──────────────────────────────────────

@@ -8,17 +8,24 @@ class StoreBesoinRequest extends FormRequest
 {
     public function authorize(): bool
     {
-        return $this->user()->hasAnyRole(['admin_it', 'gestionnaire_audit', 'cac']);
+        return $this->user()->hasRole('cac');
+    }
+
+    protected function prepareForValidation(): void
+    {
+        $this->merge([
+            'responsable_it_id' => $this->responsable_it_id ?: null,
+        ]);
     }
 
     public function rules(): array
     {
         return [
             'id_audit'          => ['required', 'integer', 'exists:audits,id_audit'],
-            'reference_besoin'  => ['required', 'string', 'max:50'],
+            'reference_besoin'  => ['sometimes', 'nullable', 'string', 'max:50'],
             'intitule'          => ['required', 'string', 'max:255'],
-            'description'       => ['nullable', 'string', 'max:5000'],
-            'date_echeance'     => ['required', 'date'],
+            'description'       => ['required', 'string', 'max:5000'],
+            'date_echeance'     => ['nullable', 'date'],
             'responsable_it_id' => ['nullable', 'integer', 'exists:users,id'],
         ];
     }

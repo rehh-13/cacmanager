@@ -4,7 +4,7 @@ import StatusBadge from '@/Components/StatusBadge.vue';
 import Pagination from '@/Components/Pagination.vue';
 import Modal from '@/Components/Modal.vue';
 import { Link, useForm, usePage } from '@inertiajs/vue3';
-import { ref, computed } from 'vue';
+import { ref, computed, watch } from 'vue';
 
 const props = defineProps({
     audits: Object,
@@ -32,7 +32,6 @@ const form = useForm({
     id_periode: '',
     id_filiale: '',
     id_equipe_cac: '',
-    reference_audit: '',
     description: '',
 });
 
@@ -41,14 +40,34 @@ const equipesFiltrees = computed(() => {
     return (props.options?.equipes || []).filter(e => e.id_periode == form.id_periode);
 });
 
+const referenceApercue = ref('');
+
+async function fetchReference() {
+    if (! form.id_periode || ! form.id_filiale) {
+        referenceApercue.value = '';
+        return;
+    }
+    try {
+        const res = await fetch(`/audits/next-reference?id_periode=${form.id_periode}&id_filiale=${form.id_filiale}`);
+        const data = await res.json();
+        referenceApercue.value = data.reference ?? '';
+    } catch {
+        referenceApercue.value = '';
+    }
+}
+
 function onEquipeChange() {
     const equipe = (props.options?.equipes || []).find(e => e.value == form.id_equipe_cac);
-    if (equipe) form.id_filiale = equipe.id_filiale;
+    if (equipe) {
+        form.id_filiale = equipe.id_filiale;
+        fetchReference();
+    }
 }
 
 function onPeriodeChange() {
     form.id_equipe_cac = '';
     form.id_filiale = '';
+    referenceApercue.value = '';
 }
 
 function openModal() {
@@ -138,7 +157,7 @@ function submit() {
                 <div class="space-y-4">
                     <div>
                         <label class="block text-sm font-medium text-nsia-gray-700 mb-1">Période d'audit *</label>
-                        <select v-model="form.id_periode" @change="onPeriodeChange" class="w-full border border-nsia-gray-300 rounded px-3 py-2 text-sm">
+                        <select v-model="form.id_periode" @change="onPeriodeChange" required class="w-full border border-nsia-gray-300 rounded px-3 py-2 text-sm">
                             <option value="">— Sélectionner une période —</option>
                             <option v-for="p in (options?.periodes || [])" :key="p.value" :value="p.value">{{ p.label }}</option>
                         </select>
@@ -147,7 +166,7 @@ function submit() {
 
                     <div>
                         <label class="block text-sm font-medium text-nsia-gray-700 mb-1">Équipe CAC *</label>
-                        <select v-model="form.id_equipe_cac" @change="onEquipeChange" :disabled="!form.id_periode" class="w-full border border-nsia-gray-300 rounded px-3 py-2 text-sm disabled:bg-nsia-gray-50">
+                        <select v-model="form.id_equipe_cac" @change="onEquipeChange" :disabled="!form.id_periode" required class="w-full border border-nsia-gray-300 rounded px-3 py-2 text-sm disabled:bg-nsia-gray-50">
                             <option value="">{{ form.id_periode ? '— Sélectionner une équipe —' : 'Choisissez d\'abord une période' }}</option>
                             <option v-for="e in equipesFiltrees" :key="e.value" :value="e.value">{{ e.label }} (filiale : {{ e.filiale }})</option>
                         </select>
@@ -158,9 +177,13 @@ function submit() {
                     </div>
 
                     <div>
-                        <label class="block text-sm font-medium text-nsia-gray-700 mb-1">Référence de l'audit *</label>
-                        <input v-model="form.reference_audit" type="text" class="w-full border border-nsia-gray-300 rounded px-3 py-2 text-sm" placeholder="Ex: AUD-2026-CI-001" />
-                        <div v-if="form.errors.reference_audit" class="text-red-600 text-xs mt-1">{{ form.errors.reference_audit }}</div>
+                        <label class="block text-sm font-medium text-nsia-gray-700 mb-1">Référence</label>
+                        <input
+                            type="text"
+                            disabled
+                            :value="referenceApercue || (form.id_equipe_cac ? 'Chargement...' : '— Sélectionnez une équipe —')"
+                            class="w-full border border-nsia-gray-300 rounded px-3 py-2 text-sm bg-nsia-gray-100 text-nsia-gray-500 cursor-not-allowed font-mono"
+                        />
                     </div>
 
                     <div>

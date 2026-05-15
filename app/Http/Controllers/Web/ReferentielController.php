@@ -31,12 +31,13 @@ class ReferentielController extends Controller
                 'filiales_count' => $p->filiales_count,
             ]),
             'filiales' => Filiale::with('pays')->orderBy('nom_filiale')->get()->map(fn($f) => [
-                'id'      => $f->id_filiale,
-                'id_pays' => $f->id_pays,
-                'code'    => $f->code_filiale,
-                'nom'     => $f->nom_filiale,
-                'pays'    => $f->pays->libelle,
-                'statut'  => $f->statut,
+                'id'           => $f->id_filiale,
+                'id_pays'      => $f->id_pays,
+                'type_filiale' => $f->type_filiale,
+                'code'         => $f->code_filiale,
+                'nom'          => $f->nom_filiale,
+                'pays'         => $f->pays->libelle,
+                'statut'       => $f->statut,
             ]),
             'entreprises_cac' => EntrepriseCac::with('paysSiege')->orderBy('raison_sociale')->get()->map(fn($e) => [
                 'id'              => $e->id_entreprise_cac,
@@ -46,9 +47,10 @@ class ReferentielController extends Controller
                 'statut'          => $e->statut,
             ]),
             // Liste des pays pour les selects
-            'pays_options' => Pays::actif()->orderBy('libelle')->get(['id_pays', 'libelle'])->map(fn($p) => [
-                'value' => $p->id_pays,
-                'label' => $p->libelle,
+            'pays_options' => Pays::actif()->orderBy('libelle')->get(['id_pays', 'libelle', 'code_iso'])->map(fn($p) => [
+                'value'    => $p->id_pays,
+                'label'    => $p->libelle,
+                'code_iso' => $p->code_iso,
             ]),
         ]);
     }

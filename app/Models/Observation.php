@@ -23,7 +23,17 @@ class Observation extends Model
         'niveau_risque',
         'titre',
         'description',
+        'statut_suivi',
+        'action_corrective',
+        'date_echeance',
+        'responsable_id',
+        'date_resolution',
         'created_by',
+    ];
+
+    protected $casts = [
+        'date_echeance'   => 'date',
+        'date_resolution' => 'datetime',
     ];
 
     // ─── Relations ─────────────────────────────────────
@@ -47,6 +57,11 @@ class Observation extends Model
         return $this->belongsTo(User::class, 'created_by');
     }
 
+    public function responsable(): BelongsTo
+    {
+        return $this->belongsTo(User::class, 'responsable_id');
+    }
+
     // ─── Helpers ───────────────────────────────────────
     public function isNonConformite(): bool
     {
@@ -68,4 +83,9 @@ class Observation extends Model
     {
         return $query->whereIn('niveau_risque', ['eleve', 'critique']);
     }
+
+    public function getRouteKeyName(): string
+{
+    return 'id_observation';
+}
 }

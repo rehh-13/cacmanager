@@ -82,14 +82,14 @@ const features = [
 
         <!-- HERO -->
       
-     <section id="features" class="py-20 bg-nsia-gray-50/95">
-        
+     <section id="features" class="py-20 bg-nsia-blue/85">
+
             <div class="relative max-w-7xl mx-auto px-6 py-20 grid md:grid-cols-2 gap-12 items-center">
                 <div>
                     <div class="inline-block bg-nsia-gold/20 text-nsia-gold px-3 py-1 rounded-full text-xs font-semibold uppercase tracking-wider mb-4">
                         Application interne · NSIA Holding
                     </div>
-                    <h1 class="text-4xl md:text-5xl font-bold leading-tight mb-6 drop-shadow-lg">
+                    <h1 class="text-4xl md:text-5xl font-bold leading-tight mb-6 text-white drop-shadow-lg">
                         Gestion des audits<br>
                         <span class="text-nsia-gold">Commissaires aux Comptes</span>
                     </h1>
@@ -106,9 +106,13 @@ const features = [
                             Accéder à l'application →
                         </Link>
                         <a
-                            href="#features"
-                            class="inline-flex items-center px-6 py-3 border border-white/30 rounded-lg font-semibold hover:bg-white/10 transition"
+                            href="/downloads/guide-utilisateur-cac-manager.docx"
+                            download="Guide-Utilisateur-CAC-Manager.docx"
+                            class="inline-flex items-center gap-2 px-6 py-3 text-white border border-white/50 rounded-lg font-semibold hover:bg-white/10 transition"
                         >
+                            <svg xmlns="http://www.w3.org/2000/svg" class="w-4 h-4" fill="none" viewBox="0 0 24 24" stroke="currentColor" stroke-width="2">
+                                <path stroke-linecap="round" stroke-linejoin="round" d="M4 16v1a2 2 0 002 2h12a2 2 0 002-2v-1M12 12v6m0 0l-3-3m3 3l3-3M12 4v8" />
+                            </svg>
                             En savoir plus
                         </a>
                     </div>
@@ -117,29 +121,29 @@ const features = [
                 <!-- Visuel -->
                 <div class="hidden md:block relative">
                     <div class="absolute inset-0 bg-nsia-gold/10 rounded-2xl rotate-3"></div>
-                    <div class="relative bg-white/10 backdrop-blur-sm border border-white/20 rounded-2xl p-8">
+                    <div class="relative bg-nsia-blue/90 border border-nsia-blue/70 rounded-2xl p-8 shadow-lg">
                         <div class="space-y-3">
-                            <div class="flex items-center space-x-3 bg-white/10 rounded p-3">
+                            <div class="flex items-center space-x-3 bg-nsia-blue/80 rounded p-3">
                                 <span class="text-2xl">📋</span>
                                 <div class="flex-1">
                                     <div class="text-sm font-semibold">Audit annuel 2026 · NSIA CI</div>
-                                    <div class="text-xs text-white/60">Équipe Deloitte · 12 besoins</div>
+                                    <div class="text-xs text-white/70">Équipe Deloitte · 12 besoins</div>
                                 </div>
                                 <span class="bg-nsia-gold text-nsia-blue text-xs font-bold px-2 py-1 rounded">EN COURS</span>
                             </div>
-                            <div class="flex items-center space-x-3 bg-white/10 rounded p-3">
+                            <div class="flex items-center space-x-3 bg-nsia-blue/80 rounded p-3">
                                 <span class="text-2xl">📎</span>
                                 <div class="flex-1">
                                     <div class="text-sm font-semibold">PSSI v2 - Validée</div>
-                                    <div class="text-xs text-white/60">Auditeur IT · il y a 2 heures</div>
+                                    <div class="text-xs text-white/70">Auditeur IT · il y a 2 heures</div>
                                 </div>
-                                <span class="text-green-400">✓</span>
+                                <span class="text-green-300">✓</span>
                             </div>
-                            <div class="flex items-center space-x-3 bg-white/10 rounded p-3">
+                            <div class="flex items-center space-x-3 bg-nsia-blue/80 rounded p-3">
                                 <span class="text-2xl">🔍</span>
                                 <div class="flex-1">
                                     <div class="text-sm font-semibold">3 observations critiques</div>
-                                    <div class="text-xs text-white/60">à traiter avant clôture</div>
+                                    <div class="text-xs text-white/70">à traiter avant clôture</div>
                                 </div>
                                 <span class="bg-red-500 text-white text-xs font-bold px-2 py-1 rounded">!</span>
                             </div>

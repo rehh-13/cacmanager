@@ -12,6 +12,13 @@ class StoreEntrepriseCacRequest extends FormRequest
         return $this->user()->hasRole('admin_it');
     }
 
+    protected function prepareForValidation(): void
+    {
+        $this->merge([
+            'pays_siege' => $this->pays_siege ?: null,
+        ]);
+    }
+
     public function rules(): array
     {
         return [

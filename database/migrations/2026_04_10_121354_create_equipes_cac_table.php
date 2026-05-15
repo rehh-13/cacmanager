@@ -19,7 +19,7 @@ return new class extends Migration {
             $table->enum('statut', ['active', 'close'])->default('active');
             $table->timestamps();
 
-            // 🔑 Règle métier : 1 équipe CAC par filiale et par période
+            // Règle métier : 1 équipe CAC par filiale et par période
             $table->unique(['id_periode', 'id_filiale'], 'uniq_periode_filiale');
         });
     }

@@ -3,7 +3,7 @@ import AppLayout from '@/Layouts/AppLayout.vue';
 import StatusBadge from '@/Components/StatusBadge.vue';
 import Modal from '@/Components/Modal.vue';
 import { useForm, router } from '@inertiajs/vue3';
-import { ref } from 'vue';
+import { ref, watch } from 'vue';
 
 const props = defineProps({
     pays: Array,
@@ -21,6 +21,17 @@ const paysForm = useForm({
     code_iso: '',
     libelle: '',
     statut: 'actif',
+});
+
+// Auto-génère le code ISO (3 lettres) depuis le libellé, uniquement en création
+watch(() => paysForm.libelle, (val) => {
+    if (!editingPays.value) {
+        paysForm.code_iso = val
+            .normalize('NFD').replace(/\p{Diacritic}/gu, '')
+            .replace(/[^a-zA-Z]/g, '')
+            .toUpperCase()
+            .slice(0, 3);
+    }
 });
 
 function openPaysModal(pays = null) {
@@ -60,21 +71,41 @@ const showFilialeModal = ref(false);
 const editingFiliale = ref(null);
 const filialeForm = useForm({
     id_pays: '',
+    type_filiale: 'assurances',
     code_filiale: '',
     nom_filiale: '',
     statut: 'active',
 });
 
+function autoFillFiliale() {
+    if (editingFiliale.value || !filialeForm.id_pays) return;
+    const pays = props.pays_options.find(p => p.value == filialeForm.id_pays);
+    if (!pays) return;
+    const suffixe = pays.label.normalize('NFD').replace(/\p{Diacritic}/gu, '').replace(/[^a-zA-Z]/g, '').toUpperCase().slice(0, 3);
+    if (filialeForm.type_filiale === 'vie') {
+        filialeForm.nom_filiale  = `NSIA Vie Assurances ${pays.label}`;
+        filialeForm.code_filiale = `NSIA-VIE-${suffixe}`;
+    } else {
+        filialeForm.nom_filiale  = `NSIA Assurances ${pays.label}`;
+        filialeForm.code_filiale = `NSIA-${suffixe}`;
+    }
+}
+
+watch(() => filialeForm.id_pays,      autoFillFiliale);
+watch(() => filialeForm.type_filiale, autoFillFiliale);
+
 function openFilialeModal(filiale = null) {
     editingFiliale.value = filiale;
     if (filiale) {
-        filialeForm.id_pays = filiale.id_pays;
+        filialeForm.id_pays      = filiale.id_pays;
+        filialeForm.type_filiale = filiale.type_filiale || 'assurances';
         filialeForm.code_filiale = filiale.code;
-        filialeForm.nom_filiale = filiale.nom;
-        filialeForm.statut = filiale.statut;
+        filialeForm.nom_filiale  = filiale.nom;
+        filialeForm.statut       = filiale.statut;
     } else {
         filialeForm.reset();
-        filialeForm.statut = 'active';
+        filialeForm.type_filiale = 'assurances';
+        filialeForm.statut       = 'active';
     }
     showFilialeModal.value = true;
 }
@@ -238,6 +269,7 @@ function deleteCabinet(cabinet) {
                         <tr>
                             <th class="px-6 py-3 text-left text-xs uppercase font-semibold text-nsia-gray">Code</th>
                             <th class="px-6 py-3 text-left text-xs uppercase font-semibold text-nsia-gray">Nom</th>
+                            <th class="px-6 py-3 text-left text-xs uppercase font-semibold text-nsia-gray">Type</th>
                             <th class="px-6 py-3 text-left text-xs uppercase font-semibold text-nsia-gray">Pays</th>
                             <th class="px-6 py-3 text-center text-xs uppercase font-semibold text-nsia-gray">Statut</th>
                             <th class="px-6 py-3 text-right text-xs uppercase font-semibold text-nsia-gray">Actions</th>
@@ -247,6 +279,16 @@ function deleteCabinet(cabinet) {
                         <tr v-for="f in filiales" :key="f.id" class="hover:bg-nsia-gray-50">
                             <td class="px-6 py-3 font-mono font-semibold text-nsia-blue">{{ f.code }}</td>
                             <td class="px-6 py-3">{{ f.nom }}</td>
+                            <td class="px-6 py-3">
+                                <span
+                                    class="text-xs font-semibold px-2 py-0.5 rounded-full"
+                                    :class="f.type_filiale === 'vie'
+                                        ? 'bg-purple-100 text-purple-700'
+                                        : 'bg-blue-100 text-blue-700'"
+                                >
+                                    {{ f.type_filiale === 'vie' ? 'Vie' : 'Assurances' }}
+                                </span>
+                            </td>
                             <td class="px-6 py-3 text-nsia-gray-700">{{ f.pays }}</td>
                             <td class="px-6 py-3 text-center"><StatusBadge :status="f.statut" /></td>
                             <td class="px-6 py-3 text-right space-x-2">
@@ -298,14 +340,17 @@ function deleteCabinet(cabinet) {
                 </h3>
                 <div class="space-y-4">
                     <div>
-                        <label class="block text-sm font-medium text-nsia-gray-700 mb-1">Code ISO *</label>
-                        <input v-model="paysForm.code_iso" type="text" maxlength="3" class="w-full border border-nsia-gray-300 rounded px-3 py-2 text-sm focus:border-nsia-blue focus:ring-1 focus:ring-nsia-blue uppercase" placeholder="Ex: GHA" />
-                        <div v-if="paysForm.errors.code_iso" class="text-red-600 text-xs mt-1">{{ paysForm.errors.code_iso }}</div>
+                        <label class="block text-sm font-medium text-nsia-gray-700 mb-1">Pays *</label>
+                        <input v-model="paysForm.libelle" type="text" required class="w-full border border-nsia-gray-300 rounded px-3 py-2 text-sm focus:border-nsia-blue focus:ring-1 focus:ring-nsia-blue" placeholder="Ex: Ghana" />
+                        <div v-if="paysForm.errors.libelle" class="text-red-600 text-xs mt-1">{{ paysForm.errors.libelle }}</div>
                     </div>
                     <div>
-                        <label class="block text-sm font-medium text-nsia-gray-700 mb-1">Libellé *</label>
-                        <input v-model="paysForm.libelle" type="text" class="w-full border border-nsia-gray-300 rounded px-3 py-2 text-sm focus:border-nsia-blue focus:ring-1 focus:ring-nsia-blue" placeholder="Ex: Ghana" />
-                        <div v-if="paysForm.errors.libelle" class="text-red-600 text-xs mt-1">{{ paysForm.errors.libelle }}</div>
+                        <div class="flex items-center justify-between mb-1">
+                            <label class="block text-sm font-medium text-nsia-gray-700">Code ISO *</label>
+                            <span v-if="!editingPays" class="text-xs text-nsia-gray bg-nsia-gray-100 px-2 py-0.5 rounded">auto</span>
+                        </div>
+                        <input v-model="paysForm.code_iso" type="text" maxlength="3" required class="w-full border border-nsia-gray-300 rounded px-3 py-2 text-sm focus:border-nsia-blue focus:ring-1 focus:ring-nsia-blue font-mono uppercase" placeholder="Ex: GHA" />
+                        <div v-if="paysForm.errors.code_iso" class="text-red-600 text-xs mt-1">{{ paysForm.errors.code_iso }}</div>
                     </div>
                     <div>
                         <label class="block text-sm font-medium text-nsia-gray-700 mb-1">Statut</label>
@@ -333,21 +378,40 @@ function deleteCabinet(cabinet) {
                 <div class="space-y-4">
                     <div>
                         <label class="block text-sm font-medium text-nsia-gray-700 mb-1">Pays *</label>
-                        <select v-model="filialeForm.id_pays" class="w-full border border-nsia-gray-300 rounded px-3 py-2 text-sm">
+                        <select v-model="filialeForm.id_pays" required class="w-full border border-nsia-gray-300 rounded px-3 py-2 text-sm">
                             <option value="">— Sélectionner un pays —</option>
                             <option v-for="opt in pays_options" :key="opt.value" :value="opt.value">{{ opt.label }}</option>
                         </select>
                         <div v-if="filialeForm.errors.id_pays" class="text-red-600 text-xs mt-1">{{ filialeForm.errors.id_pays }}</div>
                     </div>
                     <div>
-                        <label class="block text-sm font-medium text-nsia-gray-700 mb-1">Code filiale *</label>
-                        <input v-model="filialeForm.code_filiale" type="text" class="w-full border border-nsia-gray-300 rounded px-3 py-2 text-sm" placeholder="Ex: NSIA-GH" />
-                        <div v-if="filialeForm.errors.code_filiale" class="text-red-600 text-xs mt-1">{{ filialeForm.errors.code_filiale }}</div>
+                        <label class="block text-sm font-medium text-nsia-gray-700 mb-1">Type *</label>
+                        <div class="flex gap-3">
+                            <label class="flex-1 flex items-center gap-2 border rounded px-3 py-2 cursor-pointer transition"
+                                :class="filialeForm.type_filiale === 'assurances' ? 'border-nsia-blue bg-nsia-blue/5' : 'border-nsia-gray-300'">
+                                <input type="radio" v-model="filialeForm.type_filiale" value="assurances" class="accent-nsia-blue" />
+                                <span class="text-sm font-medium">NSIA Assurances</span>
+                            </label>
+                            <label class="flex-1 flex items-center gap-2 border rounded px-3 py-2 cursor-pointer transition"
+                                :class="filialeForm.type_filiale === 'vie' ? 'border-purple-500 bg-purple-50' : 'border-nsia-gray-300'">
+                                <input type="radio" v-model="filialeForm.type_filiale" value="vie" class="accent-purple-600" />
+                                <span class="text-sm font-medium">NSIA Vie Assurances</span>
+                            </label>
+                        </div>
+                        <div v-if="filialeForm.errors.type_filiale" class="text-red-600 text-xs mt-1">{{ filialeForm.errors.type_filiale }}</div>
                     </div>
                     <div>
                         <label class="block text-sm font-medium text-nsia-gray-700 mb-1">Nom *</label>
-                        <input v-model="filialeForm.nom_filiale" type="text" class="w-full border border-nsia-gray-300 rounded px-3 py-2 text-sm" placeholder="Ex: NSIA Assurances Ghana" />
+                        <input v-model="filialeForm.nom_filiale" type="text" required class="w-full border border-nsia-gray-300 rounded px-3 py-2 text-sm" placeholder="Ex: NSIA Assurances Ghana" />
                         <div v-if="filialeForm.errors.nom_filiale" class="text-red-600 text-xs mt-1">{{ filialeForm.errors.nom_filiale }}</div>
+                    </div>
+                    <div>
+                        <div class="flex items-center justify-between mb-1">
+                            <label class="block text-sm font-medium text-nsia-gray-700">Code filiale *</label>
+                            <span v-if="!editingFiliale" class="text-xs text-nsia-gray bg-nsia-gray-100 px-2 py-0.5 rounded">auto</span>
+                        </div>
+                        <input v-model="filialeForm.code_filiale" type="text" required class="w-full border border-nsia-gray-300 rounded px-3 py-2 text-sm font-mono uppercase" placeholder="Ex: NSIA-GH" />
+                        <div v-if="filialeForm.errors.code_filiale" class="text-red-600 text-xs mt-1">{{ filialeForm.errors.code_filiale }}</div>
                     </div>
                     <div>
                         <label class="block text-sm font-medium text-nsia-gray-700 mb-1">Statut</label>
@@ -375,7 +439,7 @@ function deleteCabinet(cabinet) {
                 <div class="space-y-4">
                     <div>
                         <label class="block text-sm font-medium text-nsia-gray-700 mb-1">Raison sociale *</label>
-                        <input v-model="cabinetForm.raison_sociale" type="text" class="w-full border border-nsia-gray-300 rounded px-3 py-2 text-sm" placeholder="Ex: MAZARS" />
+                        <input v-model="cabinetForm.raison_sociale" type="text" required class="w-full border border-nsia-gray-300 rounded px-3 py-2 text-sm" placeholder="Ex: MAZARS" />
                         <div v-if="cabinetForm.errors.raison_sociale" class="text-red-600 text-xs mt-1">{{ cabinetForm.errors.raison_sociale }}</div>
                     </div>
                     <div>

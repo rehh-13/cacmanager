@@ -21,14 +21,15 @@ class EvidenceValidee extends Notification
     public function toMail(object $notifiable): MailMessage
     {
         $evidence = $this->validation->evidence;
-        $besoin = $evidence->besoin;
-        $audit = $besoin->audit;
-        $url = url('/besoins/' . $besoin->id_besoin);
+        $besoin   = $evidence->besoin;
+        $audit    = $besoin->audit;
+        $url      = url('/besoins/' . $besoin->id_besoin);
 
         $message = (new MailMessage)
-            ->subject('✅ Évidence validée — ' . $evidence->nom_original)
+            ->subject('[CAC Manager] Évidence validée — ' . $evidence->nom_original)
             ->greeting('Bonjour ' . ($notifiable->prenom ?? '') . ',')
-            ->line('Bonne nouvelle ! Votre évidence vient d\'être **validée** par l\'auditeur IT.')
+            ->line('Votre évidence a été **validée** par l\'auditeur IT.')
+            ->line('---')
             ->line('**Audit :** ' . $audit->reference_audit . ' — ' . $audit->filiale->nom_filiale)
             ->line('**Besoin :** ' . $besoin->intitule)
             ->line('**Fichier :** ' . $evidence->nom_original . ' (v' . $evidence->version . ')')
@@ -39,8 +40,10 @@ class EvidenceValidee extends Notification
         }
 
         return $message
+            ->line('---')
             ->action('Voir le besoin', $url)
             ->line('Merci pour votre contribution à cet audit.')
-            ->salutation('— L\'équipe CAC Manager');
+            ->salutation('Cordialement,
+L\'équipe NSIA CAC Manager');
     }
 }

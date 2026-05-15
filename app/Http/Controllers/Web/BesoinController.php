@@ -9,6 +9,7 @@ use App\Http\Requests\Besoin\UpdateBesoinRequest;
 use App\Models\Audit;
 use App\Models\Besoin;
 use App\Models\Evidence;
+use App\Models\User;
 use App\Services\ValidationService;
 use Illuminate\Http\RedirectResponse;
 use Illuminate\Http\Request;
@@ -29,15 +30,16 @@ class BesoinController extends Controller
         $this->authorize('view', $audit);
         $this->authorize('create', Besoin::class);
 
-        $audit->load(['filiale', 'equipeCac']);
+        $audit->load(['filiale', 'equipeCac', 'periode']);
 
         return Inertia::render('Besoins/Create', [
             'audit' => [
-                'id' => $audit->id_audit,
-                'reference' => $audit->reference_audit,
-                'description' => $audit->description,
-                'filiale' => $audit->filiale->nom_filiale,
+                'id'         => $audit->id_audit,
+                'reference'  => $audit->reference_audit,
+                'description'=> $audit->description,
+                'filiale'    => $audit->filiale->nom_filiale,
                 'equipe_cac' => $audit->equipeCac->libelle,
+                'date_fin'   => $audit->periode->date_fin?->format('Y-m-d'),
             ],
         ]);
     }
@@ -60,9 +62,24 @@ class BesoinController extends Controller
 
         try {
             $data = $request->validated();
-            $data['statut_besoin'] = 'brouillon';
+            $data['statut_besoin'] = 'publie';
             $data['verrouille']    = false;
             $data['created_by']    = $request->user()->id;
+
+            if (empty($data['reference_besoin'])) {
+                $data['reference_besoin'] = Besoin::generateReference($audit->id_audit);
+            }
+
+            if (empty($data['responsable_it_id'])) {
+                $responsableIt = User::where('type_compte', 'interne')
+                    ->whereHas('filiales', function($q) use ($audit) {
+                        $q->where('filiales.id_filiale', $audit->id_filiale);
+                    })
+                    ->first();
+                if ($responsableIt) {
+                    $data['responsable_it_id'] = $responsableIt->id;
+                }
+            }
 
             Besoin::create($data);
         } catch (\Illuminate\Database\UniqueConstraintViolationException $e) {
@@ -113,6 +130,25 @@ class BesoinController extends Controller
         $besoin->delete();
 
         return back()->with('success', 'Besoin supprimé.');
+    }
+
+    public function downloadEvidence(Evidence $evidence): \Symfony\Component\HttpFoundation\StreamedResponse
+    {
+        $audit = $evidence->besoin->audit;
+        $user = request()->user();
+
+        $this->authorize('view', $audit);
+
+        if ($user->hasRole('cac') && ! $audit->isPublieCac()) {
+            abort(403, 'Les évidences ne sont accessibles qu\'après publication.');
+        }
+
+        $disk = \Illuminate\Support\Facades\Storage::disk('evidences');
+        if (! $disk->exists($evidence->chemin_stockage)) {
+            abort(404, 'Fichier introuvable.');
+        }
+
+        return $disk->download($evidence->chemin_stockage, $evidence->nom_original);
     }
 
     // ════════════════════════════════════════════════════
@@ -211,6 +247,10 @@ class BesoinController extends Controller
             commentaire: $request->input('commentaire'),
         );
 
+        if (in_array($besoin->statut_besoin, ['publie', 'non_satisfait'])) {
+    $besoin->update(['statut_besoin' => 'en_cours']);
+}
+
         return back()->with('success', 'Évidence uploadée avec succès.');
     }
 
@@ -256,6 +296,9 @@ class BesoinController extends Controller
             $evidence->uploader->notify(new \App\Notifications\EvidenceValidee($validation));
         }
 
+        // Transition automatique du besoin → satisfait
+        $evidence->besoin->update(['statut_besoin' => 'satisfait']);
+
         // ── Transition automatique : en_validation → publie_cac ──
         $audit = $evidence->besoin->audit;
         $audit->refresh();
@@ -269,7 +312,7 @@ class BesoinController extends Controller
                 new \App\Notifications\AuditPublie($audit)
             );
 
-            return back()->with('success', '✅ Évidence validée. Toutes les évidences sont validées : l\'audit a été automatiquement publié pour le CAC !');
+            return back()->with('success', 'Évidence validée. Toutes les évidences sont validées : l\'audit a été automatiquement publié pour le CAC !');
         }
 
         return back()->with('success', 'Évidence validée. L\'uploader a été notifié.');
@@ -293,6 +336,9 @@ class BesoinController extends Controller
         if ($evidence->uploader && $evidence->uploader->statut_compte === 'actif') {
             $evidence->uploader->notify(new \App\Notifications\EvidenceRejetee($validation));
         }
+
+        // Transition automatique du besoin → non_satisfait
+        $evidence->besoin->update(['statut_besoin' => 'non_satisfait']);
 
         return back()->with('success', 'Évidence rejetée. L\'uploader a été notifié.');
     }

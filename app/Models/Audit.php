@@ -20,6 +20,7 @@ class Audit extends Model
         'id_periode',
         'id_filiale',
         'id_equipe_cac',
+        'id_audit_origine',
         'reference_audit',
         'type_audit',
         'description',
@@ -50,6 +51,30 @@ class Audit extends Model
         return $this->belongsTo(EquipeCac::class, 'id_equipe_cac', 'id_equipe_cac');
     }
 
+    public static function generateReference(int $idPeriode, int $idFiliale): string
+    {
+        $periode = PeriodeAudit::findOrFail($idPeriode);
+        $filiale = Filiale::findOrFail($idFiliale);
+
+        $annee = $periode->date_debut?->format('Y') ?? now()->format('Y');
+        $codeFiliale = strtoupper($filiale->code_filiale);
+        $suffix = str_contains($codeFiliale, '-')
+            ? (string) last(explode('-', $codeFiliale))
+            : substr($codeFiliale, -2);
+
+        $prefix = "AUD-{$annee}-{$suffix}-";
+        $existing = self::where('reference_audit', 'like', "{$prefix}%")
+            ->pluck('reference_audit');
+
+        $max = 0;
+        foreach ($existing as $reference) {
+            $number = intval(substr($reference, strrpos($reference, '-') + 1));
+            $max = max($max, $number);
+        }
+
+        return sprintf('%s%03d', $prefix, $max + 1);
+    }
+
     public function createur(): BelongsTo
     {
         return $this->belongsTo(User::class, 'created_by');
@@ -75,6 +100,16 @@ public function rapportFinal(): ?RapportAudit
     return $this->rapports()->where('type_rapport', 'final')->latest('generated_at')->first();
 }
 
+public function auditOrigine(): BelongsTo
+{
+    return $this->belongsTo(Audit::class, 'id_audit_origine', 'id_audit');
+}
+
+public function reaudits(): HasMany
+{
+    return $this->hasMany(Audit::class, 'id_audit_origine', 'id_audit');
+}
+
     // ─── Helpers métier ────────────────────────────────
     public function isPublieCac(): bool
     {
@@ -92,6 +127,7 @@ public function rapportFinal(): ?RapportAudit
             'statut_audit' => 'publie_cac',
             'publie_at'    => now(),
         ]);
+        $this->syncPeriodeStatut();
     }
 
     /**
@@ -111,6 +147,7 @@ public function rapportFinal(): ?RapportAudit
 
         if ($aAuMoinsUneSoumise) {
             $this->update(['statut_audit' => 'en_validation']);
+            $this->syncPeriodeStatut();
             return true;
         }
 
@@ -146,6 +183,7 @@ public function rapportFinal(): ?RapportAudit
 
         if ($toutesValidees) {
             $this->publier();
+            $this->syncPeriodeStatut();
             return true;
         }
 
@@ -158,6 +196,7 @@ public function rapportFinal(): ?RapportAudit
             'statut_audit' => 'cloture',
             'cloture_at'   => now(),
         ]);
+        $this->syncPeriodeStatut();
     }
 
     // ─── Scopes ────────────────────────────────────────
@@ -170,4 +209,33 @@ public function rapportFinal(): ?RapportAudit
     {
         return $query->whereNotIn('statut_audit', ['cloture']);
     }
+
+
+   
+
+public function syncPeriodeStatut(): void
+{
+    $periode = $this->periode;
+    $audits = $periode->audits ?? $periode->load('audits')->audits;
+
+    if ($audits->isEmpty()) return;
+
+    $statuts = $audits->pluck('statut_audit');
+
+    if ($statuts->every(fn($s) => $s === 'cloture')) {
+        $periode->update(['statut_periode' => 'cloturee']);
+        return;
+    }
+
+    if ($statuts->every(fn($s) => in_array($s, ['publie_cac', 'approuve', 'non_conforme', 'cloture']))) {
+        $periode->update(['statut_periode' => 'disponible_cac']);
+        return;
+    }
+
+    if ($statuts->contains(fn($s) => in_array($s, ['en_validation', 'publie_cac', 'approuve', 'non_conforme', 'cloture']))) {
+        if ($periode->statut_periode === 'preparation') {
+            $periode->update(['statut_periode' => 'validation_interne']);
+        }
+    }
+}
 }

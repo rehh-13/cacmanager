@@ -1,0 +1,8 @@
+{
+  "permissions": {
+    "allow": [
+      "Bash(head -n -14 /c/xampp/htdocs/cac-app/tests/Feature/AuditWorkflowTest.php)",
+      "Bash(mv /tmp/test_clean.php /c/xampp/htdocs/cac-app/tests/Feature/AuditWorkflowTest.php)"
+    ]
+  }
+}

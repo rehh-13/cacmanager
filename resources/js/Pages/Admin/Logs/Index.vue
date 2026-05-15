@@ -25,15 +25,15 @@ function clearFilter() {
 
 const subjectOptions = [
     { value: '', label: 'Toutes les entités' },
-    { value: 'User', label: '👥 Utilisateurs' },
-    { value: 'Audit', label: '📋 Audits' },
-    { value: 'PeriodeAudit', label: '📅 Périodes' },
-    { value: 'EquipeCac', label: '👔 Équipes CAC' },
-    { value: 'Besoin', label: '📝 Besoins' },
-    { value: 'Evidence', label: '📎 Évidences' },
-    { value: 'Validation', label: '✅ Validations' },
-    { value: 'Observation', label: '🔍 Observations' },
-    { value: 'RapportAudit', label: '📄 Rapports' },
+    { value: 'User', label: 'Utilisateurs' },
+    { value: 'Audit', label: 'Audits' },
+    { value: 'PeriodeAudit', label: 'Périodes' },
+    { value: 'EquipeCac', label: 'Équipes CAC' },
+    { value: 'Besoin', label: 'Besoins' },
+    { value: 'Evidence', label: 'Évidences' },
+    { value: 'Validation', label: 'Validations' },
+    { value: 'Observation', label: 'Observations' },
+    { value: 'RapportAudit', label: 'Rapports' },
 ];
 
 function eventColor(event) {
@@ -50,6 +50,51 @@ function eventLabel(event) {
         updated: 'Modifié',
         deleted: 'Supprimé',
     }[event] || event;
+}
+
+const FIELD_LABELS = {
+    nom: 'Nom', prenom: 'Prénom', email: 'Email',
+    type_compte: 'Type de compte', statut_compte: 'Statut du compte',
+    statut_audit: 'Statut', statut_besoin: 'Statut', statut_evidence: 'Statut', statut: 'Statut',
+    reference_audit: 'Référence audit', reference_besoin: 'Référence besoin',
+    intitule: 'Intitulé', description: 'Description', libelle: 'Libellé',
+    date_echeance: 'Date d\'échéance', publie_at: 'Publié le', cloture_at: 'Clôturé le',
+    created_at: 'Créé le', updated_at: 'Mis à jour le', uploaded_at: 'Uploadé le',
+    verrouille: 'Verrouillé', is_active: 'Actif',
+    niveau_risque: 'Niveau de risque',
+    nom_original: 'Nom du fichier', titre: 'Titre', commentaire: 'Commentaire',
+    mime_type: 'Type de fichier', version: 'Version',
+    taille_octets: 'Taille (octets)',
+    nom_filiale: 'Filiale', pays: 'Pays',
+    libelle_periode: 'Période', statut_periode: 'Statut période',
+    type_audit: 'Type d\'audit',
+    validated_by: 'Validé par', generated_by: 'Généré par',
+    created_by: 'Créé par', uploaded_by: 'Uploadé par',
+    responsable_it_id: 'Responsable IT',
+};
+
+const HIDDEN_FIELDS = new Set([
+    'password', 'remember_token', 'chemin_stockage',
+    'id', 'id_audit', 'id_besoin', 'id_evidence', 'id_filiale',
+    'id_periode', 'id_equipe_cac', 'id_rapport', 'id_observation',
+    'id_entreprise_cac',
+]);
+
+function fieldLabel(key) {
+    return FIELD_LABELS[key] ?? key.replace(/_/g, ' ');
+}
+
+function formatValue(val) {
+    if (val === null || val === undefined || val === '') return '—';
+    if (val === true  || val === 1)  return 'Oui';
+    if (val === false || val === 0)  return 'Non';
+    if (typeof val === 'object') return JSON.stringify(val);
+    return String(val);
+}
+
+function visibleEntries(obj) {
+    if (!obj) return [];
+    return Object.entries(obj).filter(([key]) => !HIDDEN_FIELDS.has(key));
 }
 </script>
 
@@ -68,7 +113,7 @@ function eventLabel(event) {
                     <select
                         v-model="subjectFilter"
                         @change="applyFilter"
-                        class="border border-nsia-gray-300 rounded px-3 py-2 text-sm focus:border-nsia-blue focus:ring-1 focus:ring-nsia-blue"
+                        class="border border-nsia-gray-300 rounded px-3 py-2 pr-8 text-sm bg-white focus:border-nsia-blue focus:ring-1 focus:ring-nsia-blue"
                     >
                         <option v-for="opt in subjectOptions" :key="opt.value" :value="opt.value">
                             {{ opt.label }}
@@ -109,10 +154,47 @@ function eventLabel(event) {
 
                             <!-- Properties (changements) -->
                             <details v-if="log.properties && Object.keys(log.properties).length > 0" class="mt-2">
-                                <summary class="text-xs text-nsia-gray hover:text-nsia-blue cursor-pointer">
+                                <summary class="text-xs text-nsia-gray hover:text-nsia-blue cursor-pointer select-none">
                                     Voir les détails
                                 </summary>
-                                <pre class="mt-2 p-3 bg-nsia-gray-50 border border-nsia-gray-200 rounded text-xs overflow-x-auto text-nsia-gray-700">{{ JSON.stringify(log.properties, null, 2) }}</pre>
+                                <div class="mt-2 rounded border border-nsia-gray-200 overflow-hidden text-xs">
+                                    <!-- Modification : avant / après -->
+                                    <template v-if="log.properties.old && log.properties.attributes">
+                                        <table class="w-full text-left">
+                                            <thead class="bg-nsia-gray-50">
+                                                <tr>
+                                                    <th class="px-3 py-1.5 font-semibold text-nsia-gray uppercase w-1/3">Champ</th>
+                                                    <th class="px-3 py-1.5 font-semibold text-nsia-gray uppercase w-1/3">Avant</th>
+                                                    <th class="px-3 py-1.5 font-semibold text-nsia-gray uppercase w-1/3">Après</th>
+                                                </tr>
+                                            </thead>
+                                            <tbody class="divide-y divide-nsia-gray-100">
+                                                <tr v-for="[key, val] in visibleEntries(log.properties.attributes)" :key="key">
+                                                    <td class="px-3 py-1.5 text-nsia-gray">{{ fieldLabel(key) }}</td>
+                                                    <td class="px-3 py-1.5 text-red-600 line-through">{{ formatValue(log.properties.old[key]) }}</td>
+                                                    <td class="px-3 py-1.5 text-green-700 font-medium">{{ formatValue(val) }}</td>
+                                                </tr>
+                                            </tbody>
+                                        </table>
+                                    </template>
+                                    <!-- Création ou suppression -->
+                                    <template v-else>
+                                        <table class="w-full text-left">
+                                            <thead class="bg-nsia-gray-50">
+                                                <tr>
+                                                    <th class="px-3 py-1.5 font-semibold text-nsia-gray uppercase w-1/2">Champ</th>
+                                                    <th class="px-3 py-1.5 font-semibold text-nsia-gray uppercase w-1/2">Valeur</th>
+                                                </tr>
+                                            </thead>
+                                            <tbody class="divide-y divide-nsia-gray-100">
+                                                <tr v-for="[key, val] in visibleEntries(log.properties.attributes ?? log.properties.old ?? log.properties)" :key="key">
+                                                    <td class="px-3 py-1.5 text-nsia-gray">{{ fieldLabel(key) }}</td>
+                                                    <td class="px-3 py-1.5 text-nsia-gray-700">{{ formatValue(val) }}</td>
+                                                </tr>
+                                            </tbody>
+                                        </table>
+                                    </template>
+                                </div>
                             </details>
                         </div>
                     </div>

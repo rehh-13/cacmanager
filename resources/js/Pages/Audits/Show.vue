@@ -9,7 +9,7 @@ const props = defineProps({
     audit: Object,
     options: {
         type: Object,
-        default: () => ({ it_filiales: [] }),
+        default: () => ({ it_filiales: [], equipes: [] }),
     },
     can: {
         type: Object,
@@ -53,9 +53,9 @@ function openBesoinModal(besoin = null) {
     } else {
         besoinForm.reset();
         besoinForm.id_audit = props.audit.id;
-        // Génération auto de la référence : B-001, B-002...
         const nextNum = String(props.audit.besoins.length + 1).padStart(3, '0');
         besoinForm.reference_besoin = `B-${nextNum}`;
+        besoinForm.date_echeance = props.audit.date_fin ?? '';
     }
     showBesoinModal.value = true;
 }
@@ -111,19 +111,74 @@ function deleteObservation(observation) {
     }
 }
 
+// ─── Suivi observation ─────────────────────────────
+const showSuiviModal = ref(false);
+const targetObservation = ref(null);
+
+const suiviForm = useForm({
+    statut_suivi:      'ouverte',
+    action_corrective: '',
+    date_echeance:     '',
+    responsable_id:    '',
+});
+
+function openSuiviModal(observation) {
+    targetObservation.value = observation;
+    suiviForm.statut_suivi      = observation.statut_suivi ?? 'ouverte';
+    suiviForm.action_corrective = observation.action_corrective ?? '';
+    suiviForm.date_echeance     = observation.date_echeance_raw ?? props.audit.date_fin ?? '';
+    suiviForm.responsable_id    = observation.responsable_id ?? '';
+    showSuiviModal.value = true;
+}
+
+function submitSuivi() {
+    suiviForm.patch(route('observations.suivi', targetObservation.value.id), {
+        onSuccess: () => { showSuiviModal.value = false; },
+    });
+}
+
+// ─── Ré-audit ──────────────────────────────────────
+const showReauditModal = ref(false);
+
+const reauditForm = useForm({
+    id_equipe_cac: '',
+    description:   '',
+});
+
+function submitReaudit() {
+    reauditForm.post(route('audits.reaudit', props.audit.id), {
+        onSuccess: () => {
+            showReauditModal.value = false;
+            reauditForm.reset();
+        },
+    });
+}
+
+const statutSuiviLabels = {
+    ouverte:  'Ouverte',
+    en_cours: 'En cours',
+    resolue:  'Résolue',
+};
+
+const statutSuiviColors = {
+    ouverte:  'bg-red-50 text-red-700 border-red-200',
+    en_cours: 'bg-yellow-50 text-yellow-700 border-yellow-200',
+    resolue:  'bg-green-50 text-green-700 border-green-200',
+};
+
 // ─── Modale rapport ────────────────────────────────
 const showRapportModal = ref(false);
-const rapportType = ref('intermediaire'); // 'intermediaire' ou 'final'
+const rapportType = ref('Mi-Parcours'); // 'intermediaire' ou 'final'
 
 const rapportForm = useForm({
     id_audit: props.audit.id,
-    type_rapport: 'intermediaire',
+    type_rapport: 'Mi-Parcours',
     titre: '',
     synthese: '',
     conclusion: null,
 });
 
-function openRapportModal(type = 'intermediaire') {
+function openRapportModal(type = 'Mi-Parcours') {
     rapportType.value = type;
     rapportForm.reset();
     rapportForm.id_audit = props.audit.id;
@@ -148,6 +203,34 @@ function submitRapport() {
         </template>
 
         <div class="space-y-6">
+            <!-- Bannière ré-audit (lien vers l'audit d'origine) -->
+            <div v-if="audit.audit_origine" class="bg-nsia-blue/5 border border-nsia-blue/20 rounded-lg px-5 py-3 flex items-center space-x-3 text-sm">
+                <span class="text-nsia-blue font-bold">🔁 Ré-audit correctif</span>
+                <span class="text-nsia-gray">—</span>
+                <span class="text-nsia-gray">Audit d'origine :</span>
+                <Link :href="route('audits.show', audit.audit_origine.id)" class="font-semibold text-nsia-blue hover:text-nsia-gold underline">
+                    {{ audit.audit_origine.reference }}
+                </Link>
+            </div>
+
+            <!-- Bannière non-conforme -->
+            <div v-if="audit.statut === 'non_conforme'" class="bg-red-50 border border-red-300 rounded-lg p-4 flex items-start justify-between">
+                <div class="flex items-start space-x-3">
+                    <span class="text-red-600 text-xl">🔴</span>
+                    <div>
+                        <p class="font-bold text-red-700">Cet audit est conclu NON CONFORME</p>
+                        <p class="text-sm text-red-600 mt-1">Des actions correctives sont requises sur les observations ci-dessous. Un ré-audit correctif peut être lancé.</p>
+                    </div>
+                </div>
+                <button
+                    v-if="can.reaudit"
+                    @click="showReauditModal = true"
+                    class="ml-4 bg-red-600 text-white px-4 py-2 rounded font-semibold text-sm hover:bg-red-700 transition whitespace-nowrap"
+                >
+                    🔁 Lancer un ré-audit
+                </button>
+            </div>
+
             <!-- En-tête de l'audit -->
             <div class="bg-white rounded-lg shadow-sm border border-nsia-gray-200 p-6">
                 <div class="flex items-start justify-between">
@@ -163,17 +246,17 @@ function submitRapport() {
                             ⏳ En attente de soumission d'évidences
                         </div>
                         <div v-else-if="audit.statut === 'en_validation'" class="text-xs text-nsia-gold bg-nsia-gold/10 border border-nsia-gold/30 rounded px-3 py-2">
-                            🔍 Validation en cours — l'audit sera publié automatiquement
+                            🔍 Validation en cours 
                         </div>
                         <div v-else-if="audit.statut === 'publie_cac'" class="text-xs text-green-700 bg-green-50 border border-green-200 rounded px-3 py-2">
-                            ✅ Audit publié pour le CAC
+                            ✅ Audit publié 
                         </div>
                         <button
                             v-if="can.cloturer"
                             @click="cloturer"
                             class="bg-nsia-blue text-white px-4 py-2 rounded font-semibold text-sm hover:bg-nsia-blue-600 transition"
                         >
-                            🔒 Clôturer
+                            Clôturer
                         </button>
                     </div>
                 </div>
@@ -240,7 +323,7 @@ function submitRapport() {
                                 <div class="flex items-center space-x-2 mb-1">
                                     <span class="text-xs font-semibold text-nsia-gold">{{ b.reference }}</span>
                                     <StatusBadge :status="b.statut" />
-                                    <span v-if="b.verrouille" class="text-xs text-nsia-gray" title="Verrouillé">🔒</span>
+                                    <span v-if="b.verrouille" class="text-xs text-nsia-gray" title="Verrouillé">Verrouillé</span>
                                 </div>
                                 <h4 class="font-semibold text-nsia-blue hover:text-nsia-gold">{{ b.intitule }}</h4>
                                 <p v-if="b.description" class="text-sm text-nsia-gray-700 mt-1 line-clamp-2">{{ b.description }}</p>
@@ -248,13 +331,20 @@ function submitRapport() {
                                     <span v-if="b.responsable_it">👤 {{ b.responsable_it }}</span>
                                     <span v-if="b.date_echeance">📅 {{ b.date_echeance }}</span>
                                     <span v-if="b.evidences_count !== null">📎 {{ b.evidences_count }} évidence(s)</span>
-                                    <span v-else class="italic text-nsia-gray">🔒 Évidences disponibles après publication</span>
+                                    <span v-else class="italic text-nsia-gray">Évidences disponibles après publication</span>
                                 </div>
                             </Link>
                             <div class="ml-4 flex flex-col items-end space-y-2">
                                 <div v-if="b.evidence_active" class="text-right">
                                     <StatusBadge :status="b.evidence_active.statut" />
                                     <div class="text-xs text-nsia-gray mt-1">v{{ b.evidence_active.version }}</div>
+                                    <a
+                                        v-if="b.evidence_active.id"
+                                        :href="route('evidences.download', b.evidence_active.id)"
+                                        class="inline-block mt-1 text-xs text-nsia-blue hover:text-nsia-gold font-medium"
+                                    >
+                                        ⬇️ Télécharger
+                                    </a>
                                 </div>
                                 <div v-if="can.addBesoin && !b.verrouille" class="flex space-x-2 text-xs">
                                     <button
@@ -301,21 +391,40 @@ function submitRapport() {
                     <div v-for="o in audit.observations" :key="o.id" class="px-6 py-4">
                         <div class="flex items-start justify-between">
                             <div class="flex-1">
-                                <div class="flex items-center space-x-2 mb-1">
+                                <div class="flex items-center flex-wrap gap-2 mb-1">
                                     <StatusBadge :status="o.type" />
                                     <StatusBadge :status="o.niveau_risque" />
+                                    <span :class="['text-xs border rounded px-2 py-0.5 font-medium', statutSuiviColors[o.statut_suivi]]">
+                                        {{ statutSuiviLabels[o.statut_suivi] }}
+                                    </span>
                                     <span class="text-xs text-nsia-gray">par {{ o.createur }} le {{ o.created_at }}</span>
                                 </div>
                                 <h4 class="font-semibold text-nsia-blue">{{ o.titre }}</h4>
                                 <p class="text-sm text-nsia-gray-700 mt-1">{{ o.description }}</p>
+                                <!-- Suivi -->
+                                <div v-if="o.action_corrective || o.responsable || o.date_echeance" class="mt-3 bg-nsia-gray-50 rounded p-3 text-xs space-y-1">
+                                    <div v-if="o.responsable"><span class="font-semibold text-nsia-gray">Responsable :</span> {{ o.responsable }}</div>
+                                    <div v-if="o.date_echeance"><span class="font-semibold text-nsia-gray">Échéance :</span> {{ o.date_echeance }}</div>
+                                    <div v-if="o.date_resolution"><span class="font-semibold text-green-700">Résolue le :</span> {{ o.date_resolution }}</div>
+                                    <div v-if="o.action_corrective"><span class="font-semibold text-nsia-gray">Action corrective :</span> {{ o.action_corrective }}</div>
+                                </div>
                             </div>
-                            <button
-                                v-if="!audit.rapports || audit.rapports.length === 0"
-                                @click.stop="deleteObservation(o)"
-                                class="ml-4 text-red-600 hover:text-red-800 font-medium text-xs"
-                            >
-                                🗑️ Supprimer
-                            </button>
+                            <div class="ml-4 flex flex-col items-end space-y-2">
+                                <button
+                                    v-if="can.updateSuivi"
+                                    @click.stop="openSuiviModal(o)"
+                                    class="text-xs bg-nsia-blue/10 text-nsia-blue border border-nsia-blue/20 px-3 py-1 rounded hover:bg-nsia-blue/20 font-medium"
+                                >
+                                    ✏️ Suivi
+                                </button>
+                                <button
+                                    v-if="!audit.rapports || audit.rapports.length === 0"
+                                    @click.stop="deleteObservation(o)"
+                                    class="text-red-600 hover:text-red-800 font-medium text-xs"
+                                >
+                                    🗑️
+                                </button>
+                            </div>
                         </div>
                     </div>
                 </div>
@@ -331,7 +440,7 @@ function submitRapport() {
                     <div class="flex space-x-2">
                         <button
                             v-if="can.genererRapport"
-                            @click="openRapportModal('intermediaire')"
+                            @click="openRapportModal('Mi-Parcours')"
                             class="bg-nsia-blue text-white px-4 py-2 rounded text-sm font-semibold hover:bg-nsia-blue-600 transition"
                         >
                             📄 Rapport Mi-Parcours
@@ -375,11 +484,11 @@ function submitRapport() {
 
                 <div class="space-y-4">
                     <div>
-                        <label class="block text-sm font-medium text-nsia-gray-700 mb-1">Référence *</label>
+                        <label class="block text-sm font-medium text-nsia-gray-700 mb-1">Référence</label>
                         <input
                             v-model="besoinForm.reference_besoin"
                             type="text"
-                            :disabled="editingBesoin"
+                            disabled
                             class="w-full border border-nsia-gray-300 rounded px-3 py-2 text-sm disabled:bg-nsia-gray-50"
                         />
                         <div v-if="besoinForm.errors.reference_besoin" class="text-red-600 text-xs mt-1">{{ besoinForm.errors.reference_besoin }}</div>
@@ -397,24 +506,26 @@ function submitRapport() {
                     </div>
 
                     <div>
-                        <label class="block text-sm font-medium text-nsia-gray-700 mb-1">Description</label>
+                        <label class="block text-sm font-medium text-nsia-gray-700 mb-1">Description *</label>
                         <textarea
                             v-model="besoinForm.description"
                             rows="3"
                             class="w-full border border-nsia-gray-300 rounded px-3 py-2 text-sm"
                             placeholder="Détails sur les pièces attendues..."
+                            required
                         ></textarea>
+                        <div v-if="besoinForm.errors.description" class="text-red-600 text-xs mt-1">{{ besoinForm.errors.description }}</div>
                     </div>
 
                     <div class="grid grid-cols-2 gap-3">
                         <div>
-                            <label class="block text-sm font-medium text-nsia-gray-700 mb-1">Date d'échéance *</label>
+                            <label class="block text-sm font-medium text-nsia-gray-700 mb-1">Date d'échéance</label>
                             <input
                                 v-model="besoinForm.date_echeance"
                                 type="date"
-                                class="w-full border border-nsia-gray-300 rounded px-3 py-2 text-sm"
+                                disabled
+                                class="w-full border border-nsia-gray-300 rounded px-3 py-2 text-sm bg-nsia-gray-100 text-nsia-gray-500 cursor-not-allowed"
                             />
-                            <div v-if="besoinForm.errors.date_echeance" class="text-red-600 text-xs mt-1">{{ besoinForm.errors.date_echeance }}</div>
                         </div>
                         <div>
                             <label class="block text-sm font-medium text-nsia-gray-700 mb-1">Responsable IT</label>
@@ -456,20 +567,24 @@ function submitRapport() {
                     <div class="grid grid-cols-2 gap-3">
                         <div>
                             <label class="block text-sm font-medium text-nsia-gray-700 mb-1">Type *</label>
-                            <select v-model="observationForm.type_observation" class="w-full border border-nsia-gray-300 rounded px-3 py-2 text-sm">
+                            <select v-model="observationForm.type_observation" required class="w-full border border-nsia-gray-300 rounded px-3 py-2 text-sm">
+                                <option value="">— Sélectionner —</option>
                                 <option value="remarque">Remarque</option>
                                 <option value="recommandation">Recommandation</option>
                                 <option value="non_conformite">Non-conformité</option>
                             </select>
+                            <div v-if="observationForm.errors.type_observation" class="text-red-600 text-xs mt-1">{{ observationForm.errors.type_observation }}</div>
                         </div>
                         <div>
                             <label class="block text-sm font-medium text-nsia-gray-700 mb-1">Niveau de risque *</label>
-                            <select v-model="observationForm.niveau_risque" class="w-full border border-nsia-gray-300 rounded px-3 py-2 text-sm">
+                            <select v-model="observationForm.niveau_risque" required class="w-full border border-nsia-gray-300 rounded px-3 py-2 text-sm">
+                                <option value="">— Sélectionner —</option>
                                 <option value="faible">Faible</option>
-                                <option value="modere">Modéré</option>
+                                <option value="moyen">Modéré</option>
                                 <option value="eleve">Élevé</option>
                                 <option value="critique">Critique</option>
                             </select>
+                            <div v-if="observationForm.errors.niveau_risque" class="text-red-600 text-xs mt-1">{{ observationForm.errors.niveau_risque }}</div>
                         </div>
                     </div>
 
@@ -528,6 +643,7 @@ function submitRapport() {
                         <input
                             v-model="rapportForm.titre"
                             type="text"
+                            required
                             class="w-full border border-nsia-gray-300 rounded px-3 py-2 text-sm"
                             placeholder="Titre du rapport"
                         />
@@ -547,10 +663,10 @@ function submitRapport() {
 
                     <div v-if="rapportType === 'final'">
                         <label class="block text-sm font-medium text-nsia-gray-700 mb-1">Conclusion *</label>
-                        <select v-model="rapportForm.conclusion" class="w-full border border-nsia-gray-300 rounded px-3 py-2 text-sm">
+                        <select v-model="rapportForm.conclusion" required class="w-full border border-nsia-gray-300 rounded px-3 py-2 text-sm">
                             <option value="">— Sélectionner une conclusion —</option>
-                            <option value="approuve">✅ Conforme</option>
-                            <option value="non_conforme">❌ Non conforme</option>
+                            <option value="conforme">Conforme</option>
+                            <option value="non_conforme">Non conforme</option>
                         </select>
                         <div v-if="rapportForm.errors.conclusion" class="text-red-600 text-xs mt-1">{{ rapportForm.errors.conclusion }}</div>
                     </div>
@@ -570,6 +686,98 @@ function submitRapport() {
                         class="px-4 py-2 text-sm bg-nsia-blue text-white rounded hover:bg-nsia-blue-600 disabled:opacity-50"
                     >
                         Générer le rapport
+                    </button>
+                </div>
+            </form>
+         </Modal>
+            <!-- Ré-audits lancés depuis cet audit -->
+            <div v-if="audit.reaudits && audit.reaudits.length > 0" class="bg-white rounded-lg shadow-sm border border-nsia-gray-200 overflow-hidden">
+                <div class="px-6 py-4 border-b border-nsia-gray-200">
+                    <h3 class="text-lg font-bold text-nsia-blue">🔁 Ré-audits correctifs ({{ audit.reaudits.length }})</h3>
+                </div>
+                <div class="divide-y divide-nsia-gray-100">
+                    <div v-for="r in audit.reaudits" :key="r.id" class="px-6 py-4 flex items-center justify-between">
+                        <div class="flex items-center space-x-3">
+                            <span class="font-semibold text-nsia-gold text-sm">{{ r.reference }}</span>
+                            <StatusBadge :status="r.statut" />
+                        </div>
+                        <Link :href="route('audits.show', r.id)" class="text-sm text-nsia-blue hover:text-nsia-gold font-medium">
+                            Voir →
+                        </Link>
+                    </div>
+                </div>
+            </div>
+       
+
+        <!-- Modal suivi observation -->
+        <Modal :show="showSuiviModal" max-width="lg" @close="showSuiviModal = false">
+            <form @submit.prevent="submitSuivi" class="p-6">
+                <h3 class="text-lg font-bold text-nsia-blue mb-1">✏️ Suivi de l'observation</h3>
+                <p class="text-sm text-nsia-gray mb-4">{{ targetObservation?.titre }}</p>
+
+                <div class="space-y-4">
+                    <div>
+                        <label class="block text-sm font-medium text-nsia-gray-700 mb-1">Statut *</label>
+                        <select v-model="suiviForm.statut_suivi" required class="w-full border border-nsia-gray-300 rounded px-3 py-2 text-sm">
+                            <option value="ouverte">🔴 Ouverte</option>
+                            <option value="en_cours">🟡 En cours</option>
+                            <option value="resolue">🟢 Résolue</option>
+                        </select>
+                        <div v-if="suiviForm.errors.statut_suivi" class="text-red-600 text-xs mt-1">{{ suiviForm.errors.statut_suivi }}</div>
+                    </div>
+                    <div>
+                        <label class="block text-sm font-medium text-nsia-gray-700 mb-1">Responsable</label>
+                        <select v-model="suiviForm.responsable_id" class="w-full border border-nsia-gray-300 rounded px-3 py-2 text-sm">
+                            <option value="">— Aucun —</option>
+                            <option v-for="u in (options?.it_filiales || [])" :key="u.value" :value="u.value">{{ u.label }}</option>
+                        </select>
+                    </div>
+                    <div>
+                        <label class="block text-sm font-medium text-nsia-gray-700 mb-1">Date d'échéance</label>
+                        <input v-model="suiviForm.date_echeance" type="date" class="w-full border border-nsia-gray-300 rounded px-3 py-2 text-sm" />
+                    </div>
+                    <div>
+                        <label class="block text-sm font-medium text-nsia-gray-700 mb-1">Action corrective</label>
+                        <textarea v-model="suiviForm.action_corrective" rows="4" class="w-full border border-nsia-gray-300 rounded px-3 py-2 text-sm" placeholder="Décrire les actions mises en place..."></textarea>
+                    </div>
+                </div>
+
+                <div class="mt-6 flex justify-end space-x-2">
+                    <button type="button" @click="showSuiviModal = false" class="px-4 py-2 text-sm border border-nsia-gray-300 rounded hover:bg-nsia-gray-50">Annuler</button>
+                    <button type="submit" :disabled="suiviForm.processing" class="px-4 py-2 text-sm bg-nsia-blue text-white rounded hover:bg-nsia-blue-600 disabled:opacity-50">
+                        Enregistrer
+                    </button>
+                </div>
+            </form>
+        </Modal>
+
+        <!-- Modal ré-audit -->
+        <Modal :show="showReauditModal" max-width="lg" @close="showReauditModal = false">
+            <form @submit.prevent="submitReaudit" class="p-6">
+                <h3 class="text-lg font-bold text-nsia-blue mb-1">🔁 Lancer un ré-audit correctif</h3>
+                <p class="text-sm text-nsia-gray mb-4">
+                    Audit origine : <span class="font-semibold text-nsia-blue">{{ audit.reference }}</span> · {{ audit.filiale }}
+                </p>
+
+                <div class="space-y-4">
+                    <div>
+                        <label class="block text-sm font-medium text-nsia-gray-700 mb-1">Équipe CAC *</label>
+                        <select v-model="reauditForm.id_equipe_cac" class="w-full border border-nsia-gray-300 rounded px-3 py-2 text-sm">
+                            <option value="">— Sélectionner une équipe —</option>
+                            <option v-for="e in (options?.equipes || [])" :key="e.value" :value="e.value">{{ e.label }}</option>
+                        </select>
+                        <div v-if="reauditForm.errors.id_equipe_cac" class="text-red-600 text-xs mt-1">{{ reauditForm.errors.id_equipe_cac }}</div>
+                    </div>
+                    <div>
+                        <label class="block text-sm font-medium text-nsia-gray-700 mb-1">Description</label>
+                        <textarea v-model="reauditForm.description" rows="3" class="w-full border border-nsia-gray-300 rounded px-3 py-2 text-sm" placeholder="Contexte du ré-audit..."></textarea>
+                    </div>
+                </div>
+
+                <div class="mt-6 flex justify-end space-x-2">
+                    <button type="button" @click="showReauditModal = false" class="px-4 py-2 text-sm border border-nsia-gray-300 rounded hover:bg-nsia-gray-50">Annuler</button>
+                    <button type="submit" :disabled="reauditForm.processing" class="px-4 py-2 text-sm bg-red-600 text-white rounded hover:bg-red-700 disabled:opacity-50">
+                        Créer le ré-audit
                     </button>
                 </div>
             </form>

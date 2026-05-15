@@ -19,7 +19,7 @@ const form = useForm({
     libelle_periode: '',
     date_debut: '',
     date_fin: '',
-    statut_periode: 'preparation',
+    statut_periode: '',
 });
 
 const user = computed(() => usePage().props.auth.user);
@@ -36,7 +36,6 @@ function openModal(periode = null) {
         form.statut_periode = periode.statut;
     } else {
         form.reset();
-        form.statut_periode = 'preparation';
     }
     showModal.value = true;
 }
@@ -96,7 +95,7 @@ function deletePeriode(periode) {
                                     <Link :href="route('periodes.show', p.id)" class="font-semibold text-nsia-blue hover:text-nsia-gold">
                                         {{ p.libelle }}
                                     </Link>
-                                    <span v-if="p.is_read_only" class="text-xs text-nsia-gray">🔒</span>
+                                    <span v-if="p.is_read_only" class="text-xs text-nsia-gray">Clôturée</span>
                                 </div>
                             </td>
                             <td class="px-6 py-4 text-nsia-gray-700">{{ p.pays }}</td>
@@ -143,7 +142,7 @@ function deletePeriode(periode) {
                 <div class="space-y-4">
                     <div>
                         <label class="block text-sm font-medium text-nsia-gray-700 mb-1">Pays *</label>
-                        <select v-model="form.id_pays" class="w-full border border-nsia-gray-300 rounded px-3 py-2 text-sm">
+                        <select v-model="form.id_pays" required class="w-full border border-nsia-gray-300 rounded px-3 py-2 text-sm">
                             <option value="">— Sélectionner —</option>
                             <option v-for="opt in pays_options" :key="opt.value" :value="opt.value">{{ opt.label }}</option>
                         </select>
@@ -152,32 +151,31 @@ function deletePeriode(periode) {
 
                     <div>
                         <label class="block text-sm font-medium text-nsia-gray-700 mb-1">Libellé *</label>
-                        <input v-model="form.libelle_periode" type="text" class="w-full border border-nsia-gray-300 rounded px-3 py-2 text-sm" placeholder="Ex: Audit annuel 2026 - Côte d'Ivoire" />
+                        <input v-model="form.libelle_periode" type="text" required class="w-full border border-nsia-gray-300 rounded px-3 py-2 text-sm" placeholder="Ex: Audit annuel 2026 - Côte d'Ivoire" />
                         <div v-if="form.errors.libelle_periode" class="text-red-600 text-xs mt-1">{{ form.errors.libelle_periode }}</div>
                     </div>
 
                     <div class="grid grid-cols-2 gap-3">
                         <div>
                             <label class="block text-sm font-medium text-nsia-gray-700 mb-1">Date début *</label>
-                            <input v-model="form.date_debut" type="date" class="w-full border border-nsia-gray-300 rounded px-3 py-2 text-sm" />
+                            <input v-model="form.date_debut" type="date" required class="w-full border border-nsia-gray-300 rounded px-3 py-2 text-sm" />
                             <div v-if="form.errors.date_debut" class="text-red-600 text-xs mt-1">{{ form.errors.date_debut }}</div>
                         </div>
                         <div>
                             <label class="block text-sm font-medium text-nsia-gray-700 mb-1">Date fin *</label>
-                            <input v-model="form.date_fin" type="date" class="w-full border border-nsia-gray-300 rounded px-3 py-2 text-sm" />
+                            <input v-model="form.date_fin" type="date" required class="w-full border border-nsia-gray-300 rounded px-3 py-2 text-sm" />
                             <div v-if="form.errors.date_fin" class="text-red-600 text-xs mt-1">{{ form.errors.date_fin }}</div>
                         </div>
                     </div>
 
-                    <div>
+                    <div v-if="editingPeriode">
                         <label class="block text-sm font-medium text-nsia-gray-700 mb-1">Statut</label>
-                        <select v-model="form.statut_periode" class="w-full border border-nsia-gray-300 rounded px-3 py-2 text-sm">
-                            <option value="preparation">Préparation</option>
-                            <option value="validation_interne">Validation interne</option>
-                            <option value="disponible_cac">Disponible CAC</option>
-                            <option value="cloturee">Clôturée</option>
-                        </select>
+                        <div class="text-sm text-nsia-blue font-medium bg-nsia-gray-50 rounded px-3 py-2">
+                            {{ { preparation: '📋 Préparation', validation_interne: '🔍 Validation interne', disponible_cac: '✅ Disponible CAC', cloturee: 'Clôturée' }[form.statut_periode] || form.statut_periode }}
+                        </div>
+                        <p class="text-xs text-nsia-gray mt-1">Le statut évolue automatiquement selon l'avancement des audits.</p>
                     </div>
+
                 </div>
 
                 <div class="mt-6 flex justify-end space-x-2">

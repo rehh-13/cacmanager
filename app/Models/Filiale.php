@@ -16,6 +16,7 @@ class Filiale extends Model
 
     protected $fillable = [
         'id_pays',
+        'type_filiale',
         'code_filiale',
         'nom_filiale',
         'statut',

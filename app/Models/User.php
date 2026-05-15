@@ -26,6 +26,7 @@ class User extends Authenticatable
         'statut_compte',
         'type_compte',
         'id_entreprise_cac',
+        'microsoft_id',
     ];
 
     protected $hidden = [

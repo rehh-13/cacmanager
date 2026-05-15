@@ -74,7 +74,7 @@ function soumettre(evidenceId) {
                 <div class="flex items-center space-x-2 mb-2">
                     <span class="text-xs font-semibold text-nsia-gold">{{ besoin.reference }}</span>
                     <StatusBadge :status="besoin.statut" />
-                    <span v-if="besoin.verrouille" class="text-xs text-nsia-gray">🔒 Verrouillé</span>
+                    <span v-if="besoin.verrouille" class="text-xs text-nsia-gray">Verrouillé</span>
                 </div>
                 <h2 class="text-2xl font-bold text-nsia-blue mb-3">{{ besoin.intitule }}</h2>
                 <p class="text-nsia-gray-700 whitespace-pre-line">{{ besoin.description }}</p>

@@ -35,7 +35,13 @@ class ValidationService
 
             $evidence->valider();
 
-            $audit = $evidence->besoin->audit;
+            // Mettre à jour le statut du besoin si sa première évidence est validée
+            $besoin = $evidence->besoin;
+            if ($besoin->statut_besoin === 'brouillon') {
+                $besoin->update(['statut_besoin' => 'publie']);
+            }
+
+            $audit = $besoin->audit;
             if ($audit && $audit->statut_audit === 'en_preparation') {
                 $audit->update(['statut_audit' => 'en_validation']);
             }

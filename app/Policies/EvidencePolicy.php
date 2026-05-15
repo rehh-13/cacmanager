@@ -61,7 +61,7 @@ class EvidencePolicy
             return false;
         }
 
-        // 🔑 Pas d'auto-validation
+        // Pas d'auto-validation
         if ($evidence->uploaded_by === $user->id) {
             return false;
         }

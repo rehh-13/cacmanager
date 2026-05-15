@@ -69,11 +69,12 @@ class PeriodeController extends Controller
                 'is_read_only'   => $periode->isReadOnly(),
                 'createur'       => $periode->createur?->full_name,
                 'equipes' => $periode->equipesCac->map(fn($e) => [
-                    'id'      => $e->id_equipe_cac,
-                    'libelle' => $e->libelle,
-                    'filiale' => $e->filiale?->nom_filiale ?? 'N/A',
-                    'cabinet' => $e->entrepriseCac?->raison_sociale ?? 'N/A',
-                    'statut'  => $e->statut,
+                    'id'                => $e->id_equipe_cac,
+                    'libelle'           => $e->libelle,
+                    'filiale'           => $e->filiale?->nom_filiale ?? 'N/A',
+                    'cabinet'           => $e->entrepriseCac?->raison_sociale ?? 'N/A',
+                    'id_entreprise_cac' => $e->id_entreprise_cac,
+                    'statut'            => $e->statut,
                     'membres' => $e->membres->map(fn($m) => [
                         'id'        => $m->id,
                         'full_name' => $m->full_name,
@@ -83,25 +84,33 @@ class PeriodeController extends Controller
                 ]),
             ],
             'options' => [
-                'filiales' => Filiale::with('pays')->orderBy('nom_filiale')->get()
-                    ->map(fn($f) => ['value' => $f->id_filiale, 'label' => $f->nom_filiale . ' (' . $f->pays->libelle . ')']),
-                'cabinets' => EntrepriseCac::active()->orderBy('raison_sociale')->get()
+                'filiales' => Filiale::where('id_pays', $periode->id_pays)
+                    ->orderBy('nom_filiale')->get()
+                    ->map(fn($f) => ['value' => $f->id_filiale, 'label' => $f->nom_filiale]),
+                'cabinets' => EntrepriseCac::active()
+                    ->where('pays_siege', $periode->id_pays)
+                    ->orderBy('raison_sociale')->get()
                     ->map(fn($e) => ['value' => $e->id_entreprise_cac, 'label' => $e->raison_sociale]),
                 'cac_users' => User::role('cac')->orderBy('nom')->get()
-                    ->map(fn($u) => ['value' => $u->id, 'label' => $u->full_name]),
+                    ->map(fn($u) => [
+                        'value'             => $u->id,
+                        'label'             => $u->full_name,
+                        'id_entreprise_cac' => $u->id_entreprise_cac,
+                    ]),
             ],
         ]);
     }
 
     public function store(StorePeriodeRequest $request): RedirectResponse
-    {
-        PeriodeAudit::create([
-            ...$request->validated(),
-            'created_by' => $request->user()->id,
-        ]);
+{
+    $data = $request->validated();
+    $data['statut_periode'] = 'preparation'; // Toujours forcer
+    $data['created_by'] = $request->user()->id;
 
-        return back()->with('success', 'Période d\'audit créée.');
-    }
+    PeriodeAudit::create($data);
+
+    return back()->with('success', 'Période d\'audit créée.');
+}
 
     public function update(UpdatePeriodeRequest $request, PeriodeAudit $periode): RedirectResponse
     {

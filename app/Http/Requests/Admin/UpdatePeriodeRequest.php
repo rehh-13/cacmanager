@@ -18,7 +18,6 @@ class UpdatePeriodeRequest extends FormRequest
             'libelle_periode' => ['sometimes', 'required', 'string', 'max:150'],
             'date_debut'      => ['sometimes', 'required', 'date'],
             'date_fin'        => ['sometimes', 'required', 'date', 'after:date_debut'],
-            'statut_periode'  => ['sometimes', 'required', 'in:preparation,validation_interne,disponible_cac,cloturee'],
         ];
     }
 }

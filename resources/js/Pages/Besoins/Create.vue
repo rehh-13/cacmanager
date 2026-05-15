@@ -11,7 +11,7 @@ const form = useForm({
     intitule: '',
     description: '',
     responsable_it_id: '',
-    date_echeance: '',
+    date_echeance: props.audit.date_fin ?? '',
 });
 
 function submit() {
@@ -48,12 +48,13 @@ function submit() {
             <form @submit.prevent="submit" class="bg-white rounded-lg shadow-sm border border-nsia-gray-200 p-6">
                 <div class="space-y-6">
                     <div>
-                        <label class="block text-sm font-medium text-nsia-gray-700 mb-1">Référence (optionnel)</label>
+                        <label class="block text-sm font-medium text-nsia-gray-700 mb-1">Référence</label>
                         <input
                             v-model="form.reference_besoin"
                             type="text"
-                            class="w-full border border-nsia-gray-300 rounded px-3 py-2 text-sm focus:border-nsia-blue focus:ring-1 focus:ring-nsia-blue"
-                            placeholder="ex: B-001"
+                            disabled
+                            placeholder="Générée automatiquement"
+                            class="w-full border border-nsia-gray-300 rounded px-3 py-2 text-sm disabled:bg-nsia-gray-50"
                         />
                         <div v-if="form.errors.reference_besoin" class="text-red-600 text-xs mt-1">{{ form.errors.reference_besoin }}</div>
                     </div>
@@ -95,13 +96,13 @@ function submit() {
                     </div>
 
                     <div>
-                        <label class="block text-sm font-medium text-nsia-gray-700 mb-1">Date d'échéance (optionnel)</label>
+                        <label class="block text-sm font-medium text-nsia-gray-700 mb-1">Date d'échéance</label>
                         <input
                             v-model="form.date_echeance"
                             type="date"
-                            class="w-full border border-nsia-gray-300 rounded px-3 py-2 text-sm focus:border-nsia-blue focus:ring-1 focus:ring-nsia-blue"
+                            disabled
+                            class="w-full border border-nsia-gray-300 rounded px-3 py-2 text-sm bg-nsia-gray-100 text-nsia-gray-500 cursor-not-allowed"
                         />
-                        <div v-if="form.errors.date_echeance" class="text-red-600 text-xs mt-1">{{ form.errors.date_echeance }}</div>
                     </div>
                 </div>
 

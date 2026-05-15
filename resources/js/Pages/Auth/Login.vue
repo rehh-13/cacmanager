@@ -9,6 +9,9 @@ defineProps({
     status: {
         type: String,
     },
+    microsoftRedirectUrl: {
+        type: String,
+    },
 });
 
 const form = useForm({
@@ -51,7 +54,7 @@ const submit = () => {
                     autofocus
                     autocomplete="username"
                     class="w-full border border-nsia-gray-300 rounded px-3 py-2 text-sm focus:border-nsia-blue focus:ring-1 focus:ring-nsia-blue"
-                    placeholder="vous@nsia.com"
+                    placeholder="vous@adressemail.com"
                 />
                 <div v-if="form.errors.email" class="text-red-600 text-xs mt-1">{{ form.errors.email }}</div>
             </div>
@@ -103,6 +106,35 @@ const submit = () => {
                 <span v-else>Se connecter →</span>
             </button>
         </form>
+
+        <!-- Séparateur -->
+        <div class="relative my-5">
+            <div class="absolute inset-0 flex items-center">
+                <div class="w-full border-t border-nsia-gray-200"></div>
+            </div>
+            <div class="relative flex justify-center text-xs uppercase">
+                <span class="bg-white px-3 text-nsia-gray">ou</span>
+            </div>
+        </div>
+
+        <!-- Bouton Microsoft -->
+        <a
+            :href="microsoftRedirectUrl"
+            class="w-full flex items-center justify-center gap-3 border border-nsia-gray-300 rounded py-2.5 text-sm font-medium text-nsia-gray-700 hover:bg-gray-50 transition"
+        >
+            <svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 21 21" width="20" height="20">
+                <rect x="1" y="1" width="9" height="9" fill="#F25022"/>
+                <rect x="11" y="1" width="9" height="9" fill="#7FBA00"/>
+                <rect x="1" y="11" width="9" height="9" fill="#00A4EF"/>
+                <rect x="11" y="11" width="9" height="9" fill="#FFB900"/>
+            </svg>
+            Se connecter avec Microsoft
+        </a>
+
+        <!-- Note personnel interne -->
+        <p class="text-xs text-center text-nsia-gray mt-3">
+            👋 Personnel NSIA ? Utilisez le bouton <span class="font-semibold text-nsia-blue">Microsoft</span> ci-dessus pour vous connecter avec votre compte professionnel.
+        </p>
 
         <!-- Lien vers inscription -->
         <div class="mt-6 pt-6 border-t border-nsia-gray-200 text-center text-sm">

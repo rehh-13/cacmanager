@@ -16,7 +16,7 @@ class DatabaseSeeder extends Seeder
      */
 public function run(): void
 {
-    // 🔑 Force la réactivation du vrai event dispatcher.
+    // Force la réactivation du vrai event dispatcher.
     // Spatie\Permission utilise un NullDispatcher qui désactive
     // silencieusement tous les events Eloquent (et donc Spatie\ActivityLog).
     Model::setEventDispatcher(app('events'));

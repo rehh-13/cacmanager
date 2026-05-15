@@ -48,7 +48,7 @@ class CreateSuperAdminCommand extends Command
 
         // Vérifier que le rôle admin_it existe
         if (! \Spatie\Permission\Models\Role::where('name', 'admin_it')->exists()) {
-            $this->error('⚠️ Le rôle "admin_it" n\'existe pas. Lancez d\'abord : php artisan db:seed');
+            $this->error('Le rôle "admin_it" n\'existe pas. Lancez d\'abord : php artisan db:seed');
             return self::FAILURE;
         }
 
@@ -65,7 +65,7 @@ class CreateSuperAdminCommand extends Command
         $user->assignRole('admin_it');
 
         $this->newLine();
-        $this->info('✅ Super administrateur créé avec succès !');
+        $this->info('Super administrateur créé avec succès !');
         $this->table(['Champ', 'Valeur'], [
             ['ID',          $user->id],
             ['Email',       $user->email],

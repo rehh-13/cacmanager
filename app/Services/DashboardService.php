@@ -3,9 +3,11 @@
 namespace App\Services;
 
 use App\Models\Audit;
+use App\Models\Besoin;
 use App\Models\Evidence;
 use App\Models\Observation;
 use App\Models\Recommandation;
+use App\Models\RapportAudit;
 use App\Models\User;
 use Spatie\Activitylog\Models\Activity;
 
@@ -111,7 +113,7 @@ class DashboardService
             'en_preparation' => 'En préparation',
             'en_validation'  => 'En validation',
             'publie_cac'     => 'Publié CAC',
-            'conforme'       => 'Conforme',
+            'approuve'       => 'Approuvé',
             'non_conforme'   => 'Non conforme',
             'cloture'        => 'Clôturé',
         ];
@@ -150,13 +152,42 @@ class DashboardService
     }
 
     /**
-     * 5 dernières activités du journal.
+     * 5 dernières activités du journal, filtrées par périmètre utilisateur.
      */
     public function getRecentActivity(int $limit = 8): array
     {
-        return Activity::query()
+        $query = Activity::query()
             ->where('log_name', 'cac')
-            ->with('causer')
+            ->with('causer');
+
+        if (! $this->user->hasAnyRole(['admin_it', 'gestionnaire_audit'])) {
+            $auditIds   = $this->scopedAuditsQuery()->pluck('id_audit');
+            $besoinIds  = Besoin::whereIn('id_audit', $auditIds)->pluck('id_besoin');
+            $evidenceIds = Evidence::whereIn('id_besoin', $besoinIds)->pluck('id_evidence');
+            $rapportIds = RapportAudit::whereIn('id_audit', $auditIds)->pluck('id_rapport');
+
+            $query->where(function ($q) use ($auditIds, $besoinIds, $evidenceIds, $rapportIds) {
+                $q->where('causer_id', $this->user->id)
+                  ->orWhere(function ($q2) use ($auditIds) {
+                      $q2->where('subject_type', 'App\\Models\\Audit')
+                         ->whereIn('subject_id', $auditIds);
+                  })
+                  ->orWhere(function ($q2) use ($besoinIds) {
+                      $q2->where('subject_type', 'App\\Models\\Besoin')
+                         ->whereIn('subject_id', $besoinIds);
+                  })
+                  ->orWhere(function ($q2) use ($evidenceIds) {
+                      $q2->where('subject_type', 'App\\Models\\Evidence')
+                         ->whereIn('subject_id', $evidenceIds);
+                  })
+                  ->orWhere(function ($q2) use ($rapportIds) {
+                      $q2->where('subject_type', 'App\\Models\\RapportAudit')
+                         ->whereIn('subject_id', $rapportIds);
+                  });
+            });
+        }
+
+        return $query
             ->latest()
             ->limit($limit)
             ->get()

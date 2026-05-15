@@ -12,6 +12,7 @@ use Illuminate\Http\RedirectResponse;
 use Illuminate\Support\Facades\Hash;
 use Inertia\Inertia;
 use Inertia\Response;
+use Spatie\Permission\Models\Permission;
 use Spatie\Permission\Models\Role;
 
 class UserController extends Controller
@@ -31,14 +32,20 @@ class UserController extends Controller
                 'type_compte'       => $u->type_compte,
                 'statut'            => $u->statut_compte,
                 'roles'             => $u->getRoleNames(),
+                'permissions'       => $u->getDirectPermissions()->pluck('name'),
                 'id_entreprise_cac' => $u->id_entreprise_cac,
                 'entreprise_cac'    => $u->entrepriseCac?->raison_sociale,
                 'filiale_ids'       => $u->filiales->pluck('id_filiale'),
             ]),
             'options' => [
-                'roles' => Role::orderBy('name')->get(['name'])->map(fn($r) => [
-                    'value' => $r->name,
-                    'label' => $r->name,
+                'roles' => Role::with('permissions')->orderBy('name')->get()->map(fn($r) => [
+                    'value'       => $r->name,
+                    'label'       => $r->name,
+                    'permissions' => $r->permissions->pluck('name'),
+                ]),
+                'permissions' => Permission::orderBy('name')->get(['name'])->map(fn($p) => [
+                    'value'  => $p->name,
+                    'prefix' => explode('.', $p->name)[0],
                 ]),
                 'cabinets' => EntrepriseCac::active()->orderBy('raison_sociale')->get()
                     ->map(fn($e) => ['value' => $e->id_entreprise_cac, 'label' => $e->raison_sociale]),
@@ -70,9 +77,10 @@ class UserController extends Controller
     public function update(UpdateUserRequest $request, User $user): RedirectResponse
     {
         $data = $request->validated();
-        $roles = $data['roles'];
-        $filialeIds = $data['filiale_ids'] ?? [];
-        unset($data['roles'], $data['filiale_ids']);
+        $roles       = $data['roles'];
+        $filialeIds  = $data['filiale_ids'] ?? [];
+        $permissions = $data['permissions'] ?? [];
+        unset($data['roles'], $data['filiale_ids'], $data['permissions']);
 
         if (! empty($data['password'])) {
             $data['password'] = Hash::make($data['password']);
@@ -82,6 +90,7 @@ class UserController extends Controller
 
         $user->update($data);
         $user->syncRoles($roles);
+        $user->syncPermissions($permissions);
         $user->filiales()->sync($filialeIds);
 
         return back()->with('success', 'Utilisateur mis à jour.');

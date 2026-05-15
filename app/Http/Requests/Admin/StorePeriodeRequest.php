@@ -18,7 +18,6 @@ class StorePeriodeRequest extends FormRequest
             'libelle_periode' => ['required', 'string', 'max:150'],
             'date_debut'      => ['required', 'date'],
             'date_fin'        => ['required', 'date', 'after:date_debut'],
-            'statut_periode'  => ['required', 'in:preparation,validation_interne,disponible_cac,cloturee'],
         ];
     }
 

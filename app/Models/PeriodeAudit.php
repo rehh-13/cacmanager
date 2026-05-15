@@ -46,6 +46,11 @@ class PeriodeAudit extends Model
         return $this->hasMany(EquipeCac::class, 'id_periode', 'id_periode');
     }
 
+    public function audits(): HasMany
+    {
+        return $this->hasMany(Audit::class, 'id_periode', 'id_periode');
+    }
+
     // ─── Helpers métier ────────────────────────────────
     public function isReadOnly(): bool
     {

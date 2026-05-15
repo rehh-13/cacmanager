@@ -12,6 +12,13 @@ class UpdateEntrepriseCacRequest extends FormRequest
         return $this->user()->hasRole('admin_it');
     }
 
+    protected function prepareForValidation(): void
+    {
+        $this->merge([
+            'pays_siege' => $this->pays_siege ?: null,
+        ]);
+    }
+
     public function rules(): array
     {
         $id = $this->route('entreprise_cac')->id_entreprise_cac;

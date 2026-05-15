@@ -18,6 +18,7 @@ class UpdateFilialeRequest extends FormRequest
 
         return [
             'id_pays'      => ['required', 'integer', 'exists:pays,id_pays'],
+            'type_filiale' => ['required', 'in:assurances,vie'],
             'code_filiale' => ['required', 'string', 'max:50', Rule::unique('filiales', 'code_filiale')->ignore($filialeId, 'id_filiale')],
             'nom_filiale'  => ['required', 'string', 'max:150'],
             'statut'       => ['required', 'in:active,inactive'],

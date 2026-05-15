@@ -3,7 +3,9 @@
 namespace App\Http\Controllers\Web;
 
 use App\Http\Controllers\Controller;
+use App\Models\Audit;
 use App\Models\Observation;
+use Illuminate\Http\RedirectResponse;
 use Illuminate\Http\Request;
 use Inertia\Inertia;
 use Inertia\Response;
@@ -12,15 +14,13 @@ class ObservationController extends Controller
 {
     public function index(Request $request): Response
     {
-        $this->authorize('viewAny', Observation::class);
-
         $user = $request->user();
-        $query = Observation::query()->with(['audit.filiale', 'besoin', 'createur']);
+        $query = Observation::query()->with(['audit.filiale', 'createur']);
 
-        if ($user->hasRole('it_filiale')) {
-            $query->whereHas('audit', fn($q) => $q->whereIn('id_filiale', $user->filiales()->pluck('filiales.id_filiale')));
-        } elseif ($user->hasRole('cac')) {
+        if ($user->hasRole('cac')) {
             $query->whereHas('audit', fn($q) => $q->whereIn('id_equipe_cac', $user->equipesCac()->pluck('equipes_cac.id_equipe_cac')));
+        } elseif ($user->hasRole('it_filiale')) {
+            $query->whereHas('audit', fn($q) => $q->whereIn('id_filiale', $user->filiales()->pluck('filiales.id_filiale')));
         }
 
         return Inertia::render('Observations/Index', [
@@ -38,46 +38,84 @@ class ObservationController extends Controller
         ]);
     }
 
-    public function store(Request $request)
+    public function store(Request $request): RedirectResponse
     {
         $validated = $request->validate([
-            'id_audit'            => ['required', 'integer', 'exists:audits,id_audit'],
-            'type_observation'    => ['required', 'in:remarque,recommandation,non_conformite'],
-            'niveau_risque'       => ['required', 'in:faible,modere,eleve,critique'],
-            'titre'               => ['required', 'string', 'max:255'],
-            'description'         => ['required', 'string', 'max:5000'],
+            'id_audit'          => ['required', 'integer', 'exists:audits,id_audit'],
+            'type_observation'  => ['required', 'in:remarque,recommandation,non_conformite'],
+            'niveau_risque'     => ['required', 'in:faible,moyen,eleve,critique'],
+            'titre'             => ['required', 'string', 'max:255'],
+            'description'       => ['required', 'string', 'max:5000'],
         ]);
 
-        $audit = \App\Models\Audit::find($validated['id_audit']);
-        $this->authorize('view', $audit);
+        $audit = Audit::findOrFail($validated['id_audit']);
 
-        // Autoriser la création d'observations uniquement sur audit publié et par CAC
-        if (!$audit->isPublieCac()) {
-            return back()->with('error', 'Impossible de créer une observation sur un audit non publié.');
+        if (! $request->user()->hasRole('cac')) {
+            return back()->with('error', 'Seul le CAC peut créer des observations.');
         }
 
-        if (!$request->user()->hasRole('cac')) {
-            return back()->with('error', 'Seuls les CAC peuvent créer des observations.');
+        if (! $audit->isPublieCac()) {
+            return back()->with('error', 'L\'audit doit être publié pour créer des observations.');
         }
 
-        Observation::create([
-            ...$validated,
-            'created_by' => $request->user()->id,
-        ]);
+        if ($audit->isReadOnly()) {
+            return back()->with('error', 'Cet audit est clôturé.');
+        }
+
+        try {
+            Observation::create([
+                ...$validated,
+                'created_by' => $request->user()->id,
+            ]);
+        } catch (\Exception $e) {
+            \Illuminate\Support\Facades\Log::error('Erreur création observation', ['msg' => $e->getMessage()]);
+            return back()->with('error', 'Erreur : ' . $e->getMessage());
+        }
 
         return back()->with('success', 'Observation créée avec succès.');
     }
 
-    public function destroy(Observation $observation)
+    public function updateSuivi(Request $request, Observation $observation): RedirectResponse
     {
-        $this->authorize('delete', $observation);
+        if (! $request->user()->hasAnyRole(['gestionnaire_audit', 'it_filiale', 'admin_it'])) {
+            return back()->with('error', 'Vous n\'avez pas les droits pour mettre à jour le suivi.');
+        }
 
-        if ($observation->audit->rapports()->where('type_rapport', 'final')->exists()) {
-            return back()->with('error', 'Impossible de supprimer une observation liée à un rapport final.');
+        $validated = $request->validate([
+            'statut_suivi'      => ['required', 'in:ouverte,en_cours,resolue'],
+            'action_corrective' => ['nullable', 'string', 'max:5000'],
+            'date_echeance'     => ['nullable', 'date'],
+            'responsable_id'    => ['nullable', 'integer', 'exists:users,id'],
+        ]);
+
+        $validated['responsable_id'] = ($validated['responsable_id'] ?? null) ?: null;
+
+        if ($validated['statut_suivi'] === 'resolue' && ! $observation->date_resolution) {
+            $validated['date_resolution'] = now();
+        } elseif ($validated['statut_suivi'] !== 'resolue') {
+            $validated['date_resolution'] = null;
+        }
+
+        $observation->update($validated);
+
+        return back()->with('success', 'Suivi mis à jour.');
+    }
+
+    public function destroy(Observation $observation): RedirectResponse
+    {
+        $audit = $observation->audit;
+
+        if ($audit->isReadOnly()) {
+            return back()->with('error', 'Cet audit est clôturé.');
+        }
+
+        // Pas de suppression si un rapport final existe
+        if ($audit->rapports()->where('type_rapport', 'final')->exists()) {
+            return back()->with('error', 'Impossible de supprimer une observation après le rapport final.');
         }
 
         $observation->delete();
 
-        return back()->with('success', 'Observation supprimée avec succès.');
+        return back()->with('success', 'Observation supprimée.');
     }
 }

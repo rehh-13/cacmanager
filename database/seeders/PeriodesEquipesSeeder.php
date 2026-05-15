@@ -23,8 +23,9 @@ class PeriodesEquipesSeeder extends Seeder
         $filialeCi = Filiale::where('code_filiale', 'NSIA-CI')->first();
         $filialeSn = Filiale::where('code_filiale', 'NSIA-SN')->first();
 
-        $deloitte = EntrepriseCac::where('raison_sociale', 'DELOITTE')->first();
-        $ey       = EntrepriseCac::where('raison_sociale', 'ERNST & YOUNG')->first();
+        $deloitteCi = EntrepriseCac::where('raison_sociale', 'DELOITTE CI')->first();
+        $kpmgCi     = EntrepriseCac::where('raison_sociale', 'KPMG CI')->first();
+        $eySn       = EntrepriseCac::where('raison_sociale', 'ERNST & YOUNG SN')->first();
 
         // ─── Période 2025 — Côte d'Ivoire ──────────────
         $periode2025Ci = PeriodeAudit::create([
@@ -39,8 +40,8 @@ class PeriodesEquipesSeeder extends Seeder
         $equipeCi2025 = EquipeCac::create([
             'id_periode'        => $periode2025Ci->id_periode,
             'id_filiale'        => $filialeCi->id_filiale,
-            'id_entreprise_cac' => $deloitte->id_entreprise_cac,
-            'libelle'           => 'Équipe Deloitte - NSIA CI - 2025',
+            'id_entreprise_cac' => $deloitteCi->id_entreprise_cac,
+            'libelle'           => 'Équipe DELOITTE CI - NSIA CI - 2025',
             'statut'            => 'active',
         ]);
 
@@ -64,8 +65,8 @@ class PeriodesEquipesSeeder extends Seeder
         EquipeCac::create([
             'id_periode'        => $periode2025Sn->id_periode,
             'id_filiale'        => $filialeSn->id_filiale,
-            'id_entreprise_cac' => $ey->id_entreprise_cac,
-            'libelle'           => 'Équipe EY - NSIA SN - 2025',
+            'id_entreprise_cac' => $eySn->id_entreprise_cac,
+            'libelle'           => 'Équipe ERNST & YOUNG SN - NSIA SN - 2025',
             'statut'            => 'active',
         ]);
 
@@ -83,8 +84,8 @@ class PeriodesEquipesSeeder extends Seeder
         EquipeCac::create([
             'id_periode'        => $periode2024Ci->id_periode,
             'id_filiale'        => $filialeCi->id_filiale,
-            'id_entreprise_cac' => $ey->id_entreprise_cac, // Cabinet différent !
-            'libelle'           => 'Équipe EY - NSIA CI - 2024',
+            'id_entreprise_cac' => $kpmgCi->id_entreprise_cac, // Cabinet différent !
+            'libelle'           => 'Équipe KPMG CI - NSIA CI - 2024',
             'statut'            => 'close',
         ]);
     }

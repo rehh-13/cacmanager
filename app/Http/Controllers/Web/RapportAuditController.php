@@ -4,7 +4,10 @@ namespace App\Http\Controllers\Web;
 
 use App\Http\Controllers\Controller;
 use App\Models\RapportAudit;
+use App\Models\User;
+use App\Notifications\AuditNonConforme;
 use Illuminate\Http\Request;
+use Illuminate\Support\Facades\Notification;
 use Inertia\Inertia;
 use Inertia\Response;
 
@@ -80,10 +83,25 @@ class RapportAuditController extends Controller
 
         // Si rapport final, clôturer l'audit
         if ($validated['type_rapport'] === 'final') {
+            $nouveauStatut = $validated['conclusion'] === 'conforme' ? 'approuve' : 'non_conforme';
             $audit->update([
-                'statut_audit' => $validated['conclusion'] === 'approuve' ? 'approuve' : 'non_conforme',
+                'statut_audit' => $nouveauStatut,
                 'cloture_at'   => now(),
             ]);
+            $audit->syncPeriodeStatut();
+
+            if ($nouveauStatut === 'non_conforme') {
+                $audit->load(['filiale', 'periode']);
+                $destinataires = User::role('gestionnaire_audit')->where('statut_compte', 'actif')->get()
+                    ->merge(
+                        User::role('it_filiale')->where('statut_compte', 'actif')
+                            ->whereHas('filiales', fn($q) => $q->where('filiales.id_filiale', $audit->id_filiale))
+                            ->get()
+                    )
+                    ->unique('id');
+
+                Notification::send($destinataires, new AuditNonConforme($audit));
+            }
         }
 
         return back()->with('success', 'Rapport créé avec succès.');

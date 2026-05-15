@@ -3,7 +3,7 @@ import AppLayout from '@/Layouts/AppLayout.vue';
 import StatusBadge from '@/Components/StatusBadge.vue';
 import Modal from '@/Components/Modal.vue';
 import { Link, useForm, router, usePage } from '@inertiajs/vue3';
-import { ref, computed } from 'vue';
+import { ref, computed, watch } from 'vue';
 
 const props = defineProps({
     periode: Object,
@@ -16,6 +16,29 @@ const equipeForm = useForm({
     id_filiale: '',
     id_entreprise_cac: '',
     libelle: '',
+});
+
+function genererLibelle() {
+    const filiale = props.options.filiales.find(f => f.value == equipeForm.id_filiale);
+    const cabinet = props.options.cabinets.find(c => c.value == equipeForm.id_entreprise_cac);
+    if (filiale && cabinet) {
+        const annee = new Date().getFullYear();
+        equipeForm.libelle = `Équipe ${cabinet.label} - ${filiale.label} - ${annee}`;
+    }
+}
+
+// Quand la filiale change : auto-sélectionner le cabinet s'il n'y en a qu'un
+watch(() => equipeForm.id_filiale, () => {
+    equipeForm.id_entreprise_cac = '';
+    if (props.options.cabinets.length === 1) {
+        equipeForm.id_entreprise_cac = props.options.cabinets[0].value;
+        genererLibelle();
+    }
+});
+
+// Quand le cabinet change : regénérer le libellé
+watch(() => equipeForm.id_entreprise_cac, () => {
+    genererLibelle();
 });
 
 const user = computed(() => usePage().props.auth.user);
@@ -44,6 +67,13 @@ const membreForm = useForm({
     user_id: '',
     role_equipe: 'junior',
     is_lead: false,
+});
+
+const membresDuCabinet = computed(() => {
+    if (!targetEquipe.value) return [];
+    return props.options.cac_users.filter(
+        u => u.id_entreprise_cac == targetEquipe.value.id_entreprise_cac
+    );
 });
 
 function openMembreModal(equipe) {
@@ -200,8 +230,8 @@ const roleLabels = {
                     <div>
                         <label class="block text-sm font-medium text-nsia-gray-700 mb-1">Utilisateur CAC *</label>
                         <select v-model="membreForm.user_id" class="w-full border border-nsia-gray-300 rounded px-3 py-2 text-sm">
-                            <option value="">— Sélectionner —</option>
-                            <option v-for="opt in options.cac_users" :key="opt.value" :value="opt.value">{{ opt.label }}</option>
+                            <option value="">{{ membresDuCabinet.length ? '— Sélectionner —' : '— Aucun membre disponible —' }}</option>
+                            <option v-for="opt in membresDuCabinet" :key="opt.value" :value="opt.value">{{ opt.label }}</option>
                         </select>
                         <div v-if="membreForm.errors.user_id" class="text-red-600 text-xs mt-1">{{ membreForm.errors.user_id }}</div>
                     </div>

@@ -27,6 +27,8 @@ class UpdateUserRequest extends FormRequest
             'statut_compte'     => ['required', 'in:actif,suspendu'],
             'roles'             => ['required', 'array', 'min:1'],
             'roles.*'           => ['string', 'exists:roles,name'],
+            'permissions'       => ['nullable', 'array'],
+            'permissions.*'     => ['string', 'exists:permissions,name'],
             'filiale_ids'       => ['nullable', 'array'],
             'filiale_ids.*'     => ['integer', 'exists:filiales,id_filiale'],
         ];

@@ -33,7 +33,7 @@ return new class extends Migration {
             $table->timestamps();
             $table->softDeletes();
 
-            // 🔑 1 audit par filiale et par période
+            // 1 audit par filiale et par période
             $table->unique(['id_periode', 'id_filiale'], 'uniq_audit_periode_filiale');
             $table->index('statut_audit');
         });

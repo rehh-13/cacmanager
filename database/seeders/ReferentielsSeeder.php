@@ -18,23 +18,22 @@ class ReferentielsSeeder extends Seeder
         $tgo = Pays::create(['code_iso' => 'TGO', 'libelle' => 'Togo']);
         $fra = Pays::create(['code_iso' => 'FRA', 'libelle' => 'France']);
 
-        // ─── Entreprises CAC ───────────────────────────────
-        EntrepriseCac::create([
-            'raison_sociale' => 'DELOITTE',
-            'pays_siege'     => $fra->id_pays,
-        ]);
-        EntrepriseCac::create([
-            'raison_sociale' => 'ERNST & YOUNG',
-            'pays_siege'     => $fra->id_pays,
-        ]);
-        EntrepriseCac::create([
-            'raison_sociale' => 'KPMG',
-            'pays_siege'     => $fra->id_pays,
-        ]);
-        EntrepriseCac::create([
-            'raison_sociale' => 'PWC',
-            'pays_siege'     => $fra->id_pays,
-        ]);
+        // ─── Entreprises CAC par pays ──────────────────────
+        // Côte d'Ivoire
+        EntrepriseCac::create(['raison_sociale' => 'DELOITTE CI',       'pays_siege' => $civ->id_pays]);
+        EntrepriseCac::create(['raison_sociale' => 'KPMG CI',           'pays_siege' => $civ->id_pays]);
+
+        // Sénégal
+        EntrepriseCac::create(['raison_sociale' => 'ERNST & YOUNG SN',  'pays_siege' => $sen->id_pays]);
+        EntrepriseCac::create(['raison_sociale' => 'PWC SN',            'pays_siege' => $sen->id_pays]);
+
+        // Bénin
+        EntrepriseCac::create(['raison_sociale' => 'DELOITTE BJ',       'pays_siege' => $ben->id_pays]);
+        EntrepriseCac::create(['raison_sociale' => 'KPMG BJ',           'pays_siege' => $ben->id_pays]);
+
+        // Togo
+        EntrepriseCac::create(['raison_sociale' => 'ERNST & YOUNG TG',  'pays_siege' => $tgo->id_pays]);
+        EntrepriseCac::create(['raison_sociale' => 'PWC TG',            'pays_siege' => $tgo->id_pays]);
 
         // ─── Filiales ──────────────────────────────────────
         Filiale::create([

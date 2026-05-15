@@ -14,10 +14,12 @@ use App\Policies\EvidencePolicy;
 use App\Policies\ObservationPolicy;
 use App\Policies\RapportAuditPolicy;
 use App\Policies\ValidationPolicy;
+use Illuminate\Support\Facades\Event;
 use Illuminate\Support\Facades\Gate;
 use Illuminate\Support\Facades\Vite;
 use Illuminate\Support\ServiceProvider;
 use App\Observers\ObservationObserver;
+use SocialiteProviders\Manager\SocialiteWasCalled;
 
 
 class AppServiceProvider extends ServiceProvider
@@ -50,6 +52,9 @@ public function boot(): void
 
     // Enregistrement des observers
     Observation::observe(ObservationObserver::class);
+
+    // Enregistrement du provider Microsoft Azure pour Socialite
+    Event::listen(SocialiteWasCalled::class, \SocialiteProviders\Azure\AzureExtendSocialite::class);
 
     // Bypass admin
     Gate::before(function ($user, $ability) {

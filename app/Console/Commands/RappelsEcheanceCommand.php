@@ -18,7 +18,7 @@ class RappelsEcheanceCommand extends Command
         $dryRun = $this->option('dry-run');
 
         if ($dryRun) {
-            $this->warn('🧪 Mode DRY-RUN — aucun email ne sera envoyé.');
+            $this->warn('Mode DRY-RUN — aucun email ne sera envoyé.');
         }
 
         // Jours pour lesquels on envoie un rappel
@@ -39,7 +39,7 @@ class RappelsEcheanceCommand extends Command
                 ->with(['audit.filiale', 'responsableIt', 'evidences'])
                 ->get();
 
-            $this->info("📅 J" . ($j > 0 ? '-' . $j : ($j === 0 ? '0 (retard)' : '+' . abs($j))) .
+            $this->info("J" . ($j > 0 ? '-' . $j : ($j === 0 ? '0 (retard)' : '+' . abs($j))) .
                        " : " . $besoins->count() . " besoin(s) à notifier");
 
             foreach ($besoins as $besoin) {
@@ -67,7 +67,7 @@ class RappelsEcheanceCommand extends Command
             ->get();
 
         if ($besoinsEnRetard->isNotEmpty()) {
-            $this->warn("🔴 " . $besoinsEnRetard->count() . " besoin(s) en retard");
+            $this->warn($besoinsEnRetard->count() . " besoin(s) en retard");
 
             foreach ($besoinsEnRetard as $besoin) {
                 if (! $besoin->responsableIt || $besoin->responsableIt->statut_compte !== 'actif') {
@@ -88,7 +88,7 @@ class RappelsEcheanceCommand extends Command
         }
 
         $this->newLine();
-        $this->info("✅ Total : {$totalEnvois} rappel(s) " . ($dryRun ? "qui seraient envoyés" : "envoyé(s)"));
+        $this->info("Total : {$totalEnvois} rappel(s) " . ($dryRun ? "qui seraient envoyés" : "envoyé(s)"));
 
         return self::SUCCESS;
     }

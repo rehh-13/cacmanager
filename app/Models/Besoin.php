@@ -7,6 +7,7 @@ use Illuminate\Database\Eloquent\Model;
 use Illuminate\Database\Eloquent\Relations\BelongsTo;
 use Illuminate\Database\Eloquent\SoftDeletes;
 use Illuminate\Database\Eloquent\Relations\HasMany;
+use App\Models\Audit;
 use App\Traits\LogsCacActivity;
 
 class Besoin extends Model
@@ -58,6 +59,23 @@ public function evidenceActive(): ?Evidence
 {
     return $this->evidences()->where('is_active', true)->first();
 }
+
+    public static function generateReference(int $idAudit): string
+    {
+        $existing = self::where('id_audit', $idAudit)
+            ->pluck('reference_besoin')
+            ->filter()
+            ->values();
+
+        $max = 0;
+        foreach ($existing as $reference) {
+            if (preg_match('/B-(\d+)$/', $reference, $matches)) {
+                $max = max($max, intval($matches[1]));
+            }
+        }
+
+        return sprintf('B-%03d', $max + 1);
+    }
 
     // Les évidences viendront à l'étape 6
     // public function evidences(): HasMany { ... }
