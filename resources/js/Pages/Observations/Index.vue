@@ -2,20 +2,20 @@
 import AppLayout from '@/Layouts/AppLayout.vue';
 import StatusBadge from '@/Components/StatusBadge.vue';
 import Pagination from '@/Components/Pagination.vue';
+import { useI18n } from 'vue-i18n';
 
-defineProps({
-    observations: Object,
-});
+const { t } = useI18n();
+defineProps({ observations: Object });
 </script>
 
 <template>
     <AppLayout>
-        <template #header>Observations</template>
+        <template #header>{{ t('observations.header') }}</template>
 
         <div class="bg-white rounded-lg shadow-sm border border-nsia-gray-200 overflow-hidden">
             <div class="px-6 py-4 border-b border-nsia-gray-200">
-                <h2 class="text-lg font-bold text-nsia-blue">Observations d'audit</h2>
-                <p class="text-sm text-nsia-gray mt-1">{{ observations.total }} observation(s)</p>
+                <h2 class="text-lg font-bold text-nsia-blue">{{ t('observations.title') }}</h2>
+                <p class="text-sm text-nsia-gray mt-1">{{ t('observations.count', { n: observations.total }) }}</p>
             </div>
 
             <div class="divide-y divide-nsia-gray-100">
@@ -36,13 +36,11 @@ defineProps({
                         </div>
                     </div>
                 </div>
-
                 <div v-if="observations.data.length === 0" class="px-6 py-12 text-center text-nsia-gray">
-                    Aucune observation à afficher.
+                    {{ t('observations.no_data') }}
                 </div>
             </div>
         </div>
-
         <Pagination :links="observations.links" />
     </AppLayout>
 </template>

@@ -4,34 +4,50 @@ import StatusBadge from '@/Components/StatusBadge.vue';
 import Pagination from '@/Components/Pagination.vue';
 import Modal from '@/Components/Modal.vue';
 import { useForm, router } from '@inertiajs/vue3';
-import { ref, computed } from 'vue';
+import { ref, computed, watch } from 'vue';
+import { useI18n } from 'vue-i18n';
+
+const { t } = useI18n();
 
 const props = defineProps({
-    users: Object,
+    users:   Object,
     options: Object,
+    filters: Object,
 });
 
-const showModal = ref(false);
-const editingUser = ref(null);
+const showModal    = ref(false);
+const editingUser  = ref(null);
+const searchQuery  = ref(props.filters?.search || '');
+let   searchTimer  = null;
+
+watch(searchQuery, (val) => {
+    clearTimeout(searchTimer);
+    searchTimer = setTimeout(() => {
+        router.get(route('users.index'), { search: val }, {
+            preserveState:  true,
+            preserveScroll: true,
+            replace:        true,
+        });
+    }, 350);
+});
 
 const form = useForm({
-    nom: '',
-    prenom: '',
-    email: '',
-    password: '',
-    telephone: '',
-    type_compte: 'interne',
+    nom:               '',
+    prenom:            '',
+    email:             '',
+    password:          '',
+    telephone:         '',
+    type_compte:       'interne',
     id_entreprise_cac: '',
-    statut_compte: 'actif',
-    roles: [],
-    permissions: [],
-    filiale_ids: [],
+    statut_compte:     'actif',
+    roles:             [],
+    permissions:       [],
+    filiale_ids:       [],
 });
 
-const isCacRoleSelected    = computed(() => form.roles.includes('cac'));
-const isItFilialeSelected  = computed(() => form.roles.includes('it_filiale'));
+const isCacRoleSelected   = computed(() => form.roles.includes('cac'));
+const isItFilialeSelected = computed(() => form.roles.includes('it_filiale'));
 
-// Permissions accordées par les rôles sélectionnés
 const permissionsFromRoles = computed(() => {
     const set = new Set();
     form.roles.forEach(roleName => {
@@ -41,30 +57,11 @@ const permissionsFromRoles = computed(() => {
     return set;
 });
 
-// Permissions groupées par préfixe
 const permissionGroups = computed(() => {
-    const groupLabels = {
-        pays:            'Pays',
-        filiales:        'Filiales',
-        entreprises_cac: 'Cabinets CAC',
-        users:           'Utilisateurs',
-        roles:           'Rôles',
-        periodes:        'Périodes',
-        equipes_cac:     'Équipes CAC',
-        audits:          'Audits',
-        besoins:         'Besoins',
-        evidences:       'Évidences',
-        cac:             'Espace CAC',
-        observations:    'Observations',
-        rapports:        'Rapports',
-        recommandations: 'Recommandations',
-        logs:            'Journaux',
-    };
-
     const groups = {};
     (props.options.permissions || []).forEach(p => {
         const key = p.prefix;
-        if (!groups[key]) groups[key] = { label: groupLabels[key] || key, items: [] };
+        if (!groups[key]) groups[key] = { label: t('admin.users.perm_groups.' + key) || key, items: [] };
         groups[key].items.push(p.value);
     });
     return groups;
@@ -100,7 +97,6 @@ function submit() {
         showModal.value = false;
         form.reset();
     };
-
     if (editingUser.value) {
         form.patch(route('users.update', editingUser.value.id), { onSuccess });
     } else {
@@ -109,25 +105,19 @@ function submit() {
 }
 
 function deleteUser(user) {
-    if (confirm(`Supprimer l'utilisateur "${user.full_name}" ?`)) {
+    if (confirm(t('admin.users.confirm_delete', { name: user.full_name }))) {
         router.delete(route('users.destroy', user.id));
     }
 }
 
 function suspendUser(user) {
-    const action = user.statut === 'actif' ? 'suspendre' : 'réactiver';
-    if (confirm(`${action.charAt(0).toUpperCase() + action.slice(1)} ce compte ?`)) {
+    const msg = user.statut === 'actif'
+        ? t('admin.users.confirm_suspend')
+        : t('admin.users.confirm_reactive');
+    if (confirm(msg)) {
         router.post(route('users.suspend', user.id));
     }
 }
-
-const roleLabels = {
-    'admin_it':           'Admin IT',
-    'gestionnaire_audit': 'Gestionnaire Audit',
-    'auditeur_it':        'Auditeur IT',
-    'it_filiale':         'IT Filiale',
-    'cac':                'CAC',
-};
 
 function roleColor(role) {
     return {
@@ -139,55 +129,70 @@ function roleColor(role) {
     }[role] || 'bg-nsia-gray-100 text-nsia-gray-700';
 }
 
-// Suffixe lisible pour une permission (ex: "view" → "Voir", "manage" → "Gérer")
-const actionLabels = {
-    view:     'Voir',
-    manage:   'Gérer',
-    create:   'Créer',
-    upload:   'Uploader',
-    valider:  'Valider',
-    rejeter:  'Rejeter',
-    publier:  'Publier',
-    cloturer: 'Clôturer',
-    consulter:'Consulter',
-    suivre:   'Suivre',
-};
-
 function permLabel(name) {
     const action = name.split('.')[1];
-    return actionLabels[action] || action;
+    return t('admin.users.perm_actions.' + action) || action;
 }
 </script>
 
 <template>
     <AppLayout>
-        <template #header>Administration · Utilisateurs</template>
+        <template #header>{{ t('admin.users.header') }}</template>
 
         <div class="bg-white rounded-lg shadow-sm border border-nsia-gray-200 overflow-hidden">
-            <div class="px-6 py-4 border-b border-nsia-gray-200 flex items-center justify-between">
-                <div>
-                    <h2 class="text-lg font-bold text-nsia-blue">Utilisateurs</h2>
-                    <p class="text-sm text-nsia-gray mt-1">{{ users.total }} compte(s)</p>
+            <!-- En-tête avec titre, recherche et bouton -->
+            <div class="px-6 py-4 border-b border-nsia-gray-200">
+                <div class="flex items-center justify-between gap-4">
+                    <div>
+                        <h2 class="text-lg font-bold text-nsia-blue">{{ t('admin.users.title') }}</h2>
+                        <p class="text-sm text-nsia-gray mt-1">
+                            {{ t('admin.users.count', { n: users.total }) }}
+                        </p>
+                    </div>
+
+                    <!-- Barre de recherche -->
+                    <div class="flex-1 max-w-sm">
+                        <div class="relative">
+                            <span class="absolute inset-y-0 left-0 pl-3 flex items-center text-nsia-gray pointer-events-none">
+                                🔎
+                            </span>
+                            <input
+                                v-model="searchQuery"
+                                type="search"
+                                :placeholder="t('admin.users.search_placeholder')"
+                                class="w-full pl-9 pr-4 py-2 text-sm border border-nsia-gray-300 rounded-lg focus:outline-none focus:ring-2 focus:ring-nsia-blue/30 focus:border-nsia-blue transition"
+                            />
+                        </div>
+                    </div>
+
+                    <button
+                        @click="openModal()"
+                        class="shrink-0 bg-nsia-blue text-white px-4 py-2 rounded text-sm font-medium hover:bg-nsia-blue-600 transition"
+                    >
+                        {{ t('admin.users.new_user') }}
+                    </button>
                 </div>
-                <button @click="openModal()" class="bg-nsia-blue text-white px-4 py-2 rounded text-sm font-medium hover:bg-nsia-blue-600 transition">
-                    + Nouvel utilisateur
-                </button>
             </div>
 
             <div class="overflow-x-auto">
                 <table class="w-full text-sm">
                     <thead class="bg-nsia-gray-50 border-b border-nsia-gray-200">
                         <tr>
-                            <th class="px-6 py-3 text-left text-xs uppercase font-semibold text-nsia-gray">Utilisateur</th>
-                            <th class="px-6 py-3 text-left text-xs uppercase font-semibold text-nsia-gray">Email</th>
-                            <th class="px-6 py-3 text-center text-xs uppercase font-semibold text-nsia-gray">Type</th>
-                            <th class="px-6 py-3 text-left text-xs uppercase font-semibold text-nsia-gray">Rôles</th>
-                            <th class="px-6 py-3 text-left text-xs uppercase font-semibold text-nsia-gray">Cabinet</th>
-                            <th class="px-6 py-3 text-center text-xs uppercase font-semibold text-nsia-gray">Statut</th>
-                            <th class="px-6 py-3 text-right text-xs uppercase font-semibold text-nsia-gray">Actions</th>
+                            <th class="px-6 py-3 text-left text-xs uppercase font-semibold text-nsia-gray">{{ t('admin.users.cols.user') }}</th>
+                            <th class="px-6 py-3 text-left text-xs uppercase font-semibold text-nsia-gray">{{ t('admin.users.cols.email') }}</th>
+                            <th class="px-6 py-3 text-center text-xs uppercase font-semibold text-nsia-gray">{{ t('admin.users.cols.type') }}</th>
+                            <th class="px-6 py-3 text-left text-xs uppercase font-semibold text-nsia-gray">{{ t('admin.users.cols.roles') }}</th>
+                            <th class="px-6 py-3 text-left text-xs uppercase font-semibold text-nsia-gray">{{ t('admin.users.cols.cabinet') }}</th>
+                            <th class="px-6 py-3 text-center text-xs uppercase font-semibold text-nsia-gray">{{ t('admin.users.cols.status') }}</th>
+                            <th class="px-6 py-3 text-right text-xs uppercase font-semibold text-nsia-gray">{{ t('admin.users.cols.actions') }}</th>
                         </tr>
                     </thead>
                     <tbody class="divide-y divide-nsia-gray-100">
+                        <tr v-if="users.data.length === 0">
+                            <td colspan="7" class="px-6 py-10 text-center text-nsia-gray text-sm">
+                                {{ t('admin.users.no_results') }}
+                            </td>
+                        </tr>
                         <tr v-for="u in users.data" :key="u.id" class="hover:bg-nsia-gray-50">
                             <td class="px-6 py-4">
                                 <div class="flex items-center space-x-3">
@@ -197,7 +202,7 @@ function permLabel(name) {
                                     <div>
                                         <div class="font-semibold text-nsia-blue">{{ u.full_name }}</div>
                                         <div v-if="u.permissions?.length" class="text-xs text-nsia-gold mt-0.5">
-                                            +{{ u.permissions.length }} permission(s) directe(s)
+                                            {{ t('admin.users.direct_perms', { n: u.permissions.length }) }}
                                         </div>
                                     </div>
                                 </div>
@@ -206,24 +211,28 @@ function permLabel(name) {
                             <td class="px-6 py-4 text-center">
                                 <span class="text-xs px-2 py-0.5 rounded font-medium"
                                     :class="u.type_compte === 'externe' ? 'bg-nsia-gold/20 text-nsia-gold-700' : 'bg-nsia-blue/10 text-nsia-blue'">
-                                    {{ u.type_compte === 'externe' ? '🌐 Externe' : '🏢 Interne' }}
+                                    {{ u.type_compte === 'externe' ? t('admin.users.type_externe') : t('admin.users.type_interne') }}
                                 </span>
                             </td>
                             <td class="px-6 py-4">
                                 <div class="flex flex-wrap gap-1">
                                     <span v-for="role in u.roles" :key="role" :class="roleColor(role)" class="text-xs px-2 py-0.5 rounded font-medium">
-                                        {{ roleLabels[role] || role }}
+                                        {{ t('admin.users.role_labels.' + role) || role }}
                                     </span>
                                 </div>
                             </td>
                             <td class="px-6 py-4 text-nsia-gray-700 text-xs">{{ u.entreprise_cac || '—' }}</td>
                             <td class="px-6 py-4 text-center"><StatusBadge :status="u.statut" /></td>
                             <td class="px-6 py-4 text-right space-x-2 whitespace-nowrap">
-                                <button @click="openModal(u)" class="text-nsia-blue hover:text-nsia-gold text-xs font-medium">Modifier</button>
-                                <button @click="suspendUser(u)" class="text-orange-600 hover:text-orange-800 text-xs font-medium">
-                                    {{ u.statut === 'actif' ? 'Suspendre' : 'Réactiver' }}
+                                <button @click="openModal(u)" class="text-nsia-blue hover:text-nsia-gold text-xs font-medium">
+                                    {{ t('admin.users.edit') }}
                                 </button>
-                                <button @click="deleteUser(u)" class="text-red-600 hover:text-red-800 text-xs font-medium">Supprimer</button>
+                                <button @click="suspendUser(u)" class="text-orange-600 hover:text-orange-800 text-xs font-medium">
+                                    {{ u.statut === 'actif' ? t('admin.users.suspend') : t('admin.users.reactivate') }}
+                                </button>
+                                <button @click="deleteUser(u)" class="text-red-600 hover:text-red-800 text-xs font-medium">
+                                    {{ t('admin.users.delete') }}
+                                </button>
                             </td>
                         </tr>
                     </tbody>
@@ -237,88 +246,80 @@ function permLabel(name) {
         <Modal :show="showModal" max-width="2xl" @close="showModal = false">
             <form @submit.prevent="submit" class="p-6 max-h-[85vh] overflow-y-auto">
                 <h3 class="text-lg font-bold text-nsia-blue mb-4">
-                    {{ editingUser ? '✏️ Modifier l\'utilisateur' : '➕ Nouvel utilisateur' }}
+                    {{ editingUser ? t('admin.users.modal.title_edit') : t('admin.users.modal.title_new') }}
                 </h3>
 
-                <!-- Infos de base -->
                 <div class="grid grid-cols-2 gap-4">
                     <div>
-                        <label class="block text-sm font-medium text-nsia-gray-700 mb-1">Prénom *</label>
+                        <label class="block text-sm font-medium text-nsia-gray-700 mb-1">{{ t('admin.users.modal.firstname') }} *</label>
                         <input v-model="form.prenom" type="text" required class="w-full border border-nsia-gray-300 rounded px-3 py-2 text-sm" />
                         <div v-if="form.errors.prenom" class="text-red-600 text-xs mt-1">{{ form.errors.prenom }}</div>
                     </div>
                     <div>
-                        <label class="block text-sm font-medium text-nsia-gray-700 mb-1">Nom *</label>
+                        <label class="block text-sm font-medium text-nsia-gray-700 mb-1">{{ t('admin.users.modal.lastname') }} *</label>
                         <input v-model="form.nom" type="text" required class="w-full border border-nsia-gray-300 rounded px-3 py-2 text-sm" />
                         <div v-if="form.errors.nom" class="text-red-600 text-xs mt-1">{{ form.errors.nom }}</div>
                     </div>
                     <div>
-                        <label class="block text-sm font-medium text-nsia-gray-700 mb-1">Email *</label>
+                        <label class="block text-sm font-medium text-nsia-gray-700 mb-1">{{ t('admin.users.modal.email') }} *</label>
                         <input v-model="form.email" type="email" required class="w-full border border-nsia-gray-300 rounded px-3 py-2 text-sm" />
                         <div v-if="form.errors.email" class="text-red-600 text-xs mt-1">{{ form.errors.email }}</div>
                     </div>
                     <div>
-                        <label class="block text-sm font-medium text-nsia-gray-700 mb-1">Téléphone</label>
+                        <label class="block text-sm font-medium text-nsia-gray-700 mb-1">{{ t('admin.users.modal.phone') }}</label>
                         <input v-model="form.telephone" type="text" class="w-full border border-nsia-gray-300 rounded px-3 py-2 text-sm" />
                     </div>
                     <div>
                         <label class="block text-sm font-medium text-nsia-gray-700 mb-1">
-                            Mot de passe {{ editingUser ? '(laisser vide pour ne pas changer)' : '*' }}
+                            {{ t('admin.users.modal.password') }}
+                            {{ editingUser ? t('admin.users.modal.password_hint') : '*' }}
                         </label>
                         <input v-model="form.password" type="password" class="w-full border border-nsia-gray-300 rounded px-3 py-2 text-sm" />
                         <div v-if="form.errors.password" class="text-red-600 text-xs mt-1">{{ form.errors.password }}</div>
                     </div>
                     <div>
-                        <label class="block text-sm font-medium text-nsia-gray-700 mb-1">Type de compte</label>
+                        <label class="block text-sm font-medium text-nsia-gray-700 mb-1">{{ t('admin.users.modal.type') }}</label>
                         <select v-model="form.type_compte" class="w-full border border-nsia-gray-300 rounded px-3 py-2 text-sm">
-                            <option value="interne">🏢 Interne (NSIA)</option>
-                            <option value="externe">🌐 Externe (CAC)</option>
+                            <option value="interne">{{ t('admin.users.modal.type_interne') }}</option>
+                            <option value="externe">{{ t('admin.users.modal.type_externe') }}</option>
                         </select>
                     </div>
                 </div>
 
-                <!-- Cabinet CAC -->
                 <div v-if="form.type_compte === 'externe' || isCacRoleSelected" class="mt-4">
-                    <label class="block text-sm font-medium text-nsia-gray-700 mb-1">Cabinet CAC</label>
+                    <label class="block text-sm font-medium text-nsia-gray-700 mb-1">{{ t('admin.users.modal.cabinet') }}</label>
                     <select v-model="form.id_entreprise_cac" class="w-full border border-nsia-gray-300 rounded px-3 py-2 text-sm">
-                        <option value="">— Aucun —</option>
+                        <option value="">{{ t('admin.users.modal.no_cabinet') }}</option>
                         <option v-for="opt in options.cabinets" :key="opt.value" :value="opt.value">{{ opt.label }}</option>
                     </select>
                 </div>
 
-                <!-- Rôles -->
                 <div class="mt-4">
-                    <label class="block text-sm font-medium text-nsia-gray-700 mb-2">Rôles *</label>
+                    <label class="block text-sm font-medium text-nsia-gray-700 mb-2">{{ t('admin.users.modal.roles') }} *</label>
                     <div class="grid grid-cols-2 gap-2">
                         <label v-for="opt in options.roles" :key="opt.value" class="flex items-center space-x-2 text-sm">
                             <input type="checkbox" :value="opt.value" v-model="form.roles" class="rounded border-nsia-gray-300" />
-                            <span>{{ roleLabels[opt.value] || opt.value }}</span>
+                            <span>{{ t('admin.users.role_labels.' + opt.value) || opt.value }}</span>
                         </label>
                     </div>
                     <div v-if="form.errors.roles" class="text-red-600 text-xs mt-1">{{ form.errors.roles }}</div>
                 </div>
 
-                <!-- Permissions directes -->
                 <div class="mt-4">
                     <div class="flex items-center justify-between mb-2">
-                        <label class="block text-sm font-medium text-nsia-gray-700">Permissions directes</label>
+                        <label class="block text-sm font-medium text-nsia-gray-700">{{ t('admin.users.modal.direct_perms') }}</label>
                         <span class="text-xs text-nsia-gray bg-nsia-gray-100 px-2 py-0.5 rounded">
-                            {{ form.permissions.length }} sélectionnée(s)
+                            {{ t('admin.users.modal.perms_count', { n: form.permissions.length }) }}
                         </span>
                     </div>
-                    <p class="text-xs text-nsia-gray mb-3">
-                        Ces permissions s'appliquent en plus de celles accordées par les rôles.
-                        Les cases grisées sont déjà couvertes par un rôle sélectionné.
-                    </p>
+                    <p class="text-xs text-nsia-gray mb-3">{{ t('admin.users.modal.perms_hint') }}</p>
 
                     <div class="border border-nsia-gray-200 rounded-lg overflow-hidden">
                         <div v-for="(group, key) in permissionGroups" :key="key"
                              class="border-b border-nsia-gray-100 last:border-b-0">
-                            <!-- En-tête du groupe -->
                             <div class="px-3 py-2 bg-nsia-gray-50 text-xs font-semibold text-nsia-gray uppercase tracking-wide">
                                 {{ group.label }}
                             </div>
-                            <!-- Permissions du groupe -->
                             <div class="px-3 py-2 flex flex-wrap gap-2">
                                 <label
                                     v-for="perm in group.items"
@@ -338,7 +339,9 @@ function permLabel(name) {
                                     />
                                     <span>{{ permLabel(perm) }}</span>
                                     <span v-if="permissionsFromRoles.has(perm)"
-                                          class="text-nsia-gray text-xs italic">(rôle)</span>
+                                          class="text-nsia-gray text-xs italic">
+                                        {{ t('admin.users.modal.perms_from_role') }}
+                                    </span>
                                 </label>
                             </div>
                         </div>
@@ -346,9 +349,8 @@ function permLabel(name) {
                     <div v-if="form.errors.permissions" class="text-red-600 text-xs mt-1">{{ form.errors.permissions }}</div>
                 </div>
 
-                <!-- Périmètre filiales -->
                 <div v-if="isItFilialeSelected" class="mt-4">
-                    <label class="block text-sm font-medium text-nsia-gray-700 mb-2">Périmètre filiales (pour IT filiale)</label>
+                    <label class="block text-sm font-medium text-nsia-gray-700 mb-2">{{ t('admin.users.modal.filiales_scope') }}</label>
                     <div class="max-h-40 overflow-y-auto border border-nsia-gray-200 rounded p-3 space-y-2">
                         <label v-for="opt in options.filiales" :key="opt.value" class="flex items-center space-x-2 text-sm">
                             <input type="checkbox" :value="opt.value" v-model="form.filiale_ids" class="rounded border-nsia-gray-300" />
@@ -357,19 +359,22 @@ function permLabel(name) {
                     </div>
                 </div>
 
-                <!-- Statut -->
                 <div class="mt-4">
-                    <label class="block text-sm font-medium text-nsia-gray-700 mb-1">Statut du compte</label>
+                    <label class="block text-sm font-medium text-nsia-gray-700 mb-1">{{ t('admin.users.modal.status') }}</label>
                     <select v-model="form.statut_compte" class="w-full border border-nsia-gray-300 rounded px-3 py-2 text-sm">
-                        <option value="actif">Actif</option>
-                        <option value="suspendu">Suspendu</option>
+                        <option value="actif">{{ t('admin.users.modal.status_actif') }}</option>
+                        <option value="suspendu">{{ t('admin.users.modal.status_suspendu') }}</option>
                     </select>
                 </div>
 
                 <div class="mt-6 flex justify-end space-x-2">
-                    <button type="button" @click="showModal = false" class="px-4 py-2 text-sm border border-nsia-gray-300 rounded hover:bg-nsia-gray-50">Annuler</button>
-                    <button type="submit" :disabled="form.processing" class="px-4 py-2 text-sm bg-nsia-blue text-white rounded hover:bg-nsia-blue-600 disabled:opacity-50">
-                        {{ editingUser ? 'Enregistrer' : 'Créer' }}
+                    <button type="button" @click="showModal = false"
+                        class="px-4 py-2 text-sm border border-nsia-gray-300 rounded hover:bg-nsia-gray-50">
+                        {{ t('admin.users.modal.cancel') }}
+                    </button>
+                    <button type="submit" :disabled="form.processing"
+                        class="px-4 py-2 text-sm bg-nsia-blue text-white rounded hover:bg-nsia-blue-600 disabled:opacity-50">
+                        {{ editingUser ? t('admin.users.modal.save') : t('admin.users.modal.create') }}
                     </button>
                 </div>
             </form>

@@ -21,8 +21,20 @@ class UserController extends Controller
     {
         abort_unless(auth()->user()->hasRole('admin_it'), 403);
 
+        $search = request('search', '');
+
+        $query = User::with(['roles', 'entrepriseCac', 'filiales'])
+            ->when($search, function ($q) use ($search) {
+                $q->where(function ($q2) use ($search) {
+                    $q2->where('nom', 'like', "%{$search}%")
+                       ->orWhere('prenom', 'like', "%{$search}%")
+                       ->orWhere('email', 'like', "%{$search}%");
+                });
+            });
+
         return Inertia::render('Admin/Users/Index', [
-            'users' => User::with(['roles', 'entrepriseCac', 'filiales'])->paginate(20)->through(fn($u) => [
+            'filters' => ['search' => $search],
+            'users'   => $query->paginate(20)->withQueryString()->through(fn($u) => [
                 'id'                => $u->id,
                 'nom'               => $u->nom,
                 'prenom'            => $u->prenom,

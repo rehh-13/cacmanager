@@ -1,7 +1,10 @@
 <script setup>
 import { ref, computed } from 'vue';
 import { Link, usePage, router } from '@inertiajs/vue3';
+import { useI18n } from 'vue-i18n';
 import FlashMessages from '@/Components/FlashMessages.vue';
+
+const { t } = useI18n();
 
 const page = usePage();
 const user = computed(() => page.props.auth.user);
@@ -21,56 +24,54 @@ function logout() {
     router.post(route('logout'));
 }
 
-// Menu dynamique selon le rôle
 const menuItems = computed(() => {
     const items = [
-        { label: 'Tableau de bord', route: 'dashboard', icon: '📊', show: true },
+        { label: t('nav.dashboard'), route: 'dashboard', icon: '📊', show: true },
     ];
 
     items.push({
-        label: 'Audits',
+        label: t('nav.audits'),
         route: 'audits.index',
         icon: '📋',
         show: hasAnyRole('admin_it', 'gestionnaire_audit', 'auditeur_it', 'it_filiale', 'cac'),
     });
 
     items.push({
-        label: 'Évidences',
+        label: t('nav.evidences'),
         route: 'evidences.index',
         icon: '📎',
         show: hasAnyRole('admin_it', 'gestionnaire_audit', 'auditeur_it', 'it_filiale'),
     });
 
     items.push({
-        label: 'Observations',
+        label: t('nav.observations'),
         route: 'observations.index',
         icon: '🔍',
         show: hasAnyRole('admin_it', 'gestionnaire_audit', 'cac'),
     });
 
     items.push({
-        label: 'Rapports',
+        label: t('nav.rapports'),
         route: 'rapports.index',
         icon: '📄',
         show: hasAnyRole('admin_it', 'gestionnaire_audit', 'cac'),
     });
 
-    // Section Gestion (gestionnaire et admin)
     if (hasAnyRole('admin_it', 'gestionnaire_audit')) {
         items.push({ label: '—', show: true, separator: true });
-        items.push({ label: 'Périodes', route: 'periodes.index', icon: '📅', show: true });
+        items.push({ label: t('nav.periodes'), route: 'periodes.index', icon: '📅', show: true });
     }
 
-    // Section Administration (admin uniquement)
     if (hasRole('admin_it')) {
-        items.push({ label: 'Utilisateurs', route: 'users.index', icon: '👥', show: true });
-        items.push({ label: 'Pays & Filiales', route: 'referentiels.index', icon: '🏢', show: true });
-        items.push({ label: 'Journaux', route: 'logs.index', icon: '📝', show: true });
+        items.push({ label: t('nav.users'),        route: 'users.index',        icon: '👥', show: true });
+        items.push({ label: t('nav.referentiels'), route: 'referentiels.index', icon: '🏢', show: true });
+        items.push({ label: t('nav.logs'),         route: 'logs.index',         icon: '📝', show: true });
     }
 
     return items.filter(i => i.show);
 });
 </script>
+
 <template>
     <div class="min-h-screen bg-nsia-gray-50 flex">
         <!-- Sidebar -->
@@ -128,6 +129,7 @@ const menuItems = computed(() => {
                 </h1>
 
                 <div class="flex items-center space-x-4">
+                    <!-- Infos utilisateur -->
                     <div class="text-right">
                         <div class="text-sm font-semibold text-nsia-blue">{{ user?.full_name }}</div>
                         <div class="text-xs text-nsia-gray">{{ roles.join(', ') }}</div>
@@ -139,7 +141,7 @@ const menuItems = computed(() => {
                         @click="logout"
                         class="text-sm text-nsia-gray hover:text-nsia-blue border border-nsia-gray-300 hover:border-nsia-blue rounded px-3 py-1 transition"
                     >
-                        Déconnexion
+                        {{ t('nav.logout') }}
                     </button>
                 </div>
             </header>
@@ -152,5 +154,6 @@ const menuItems = computed(() => {
                 <slot />
             </main>
         </div>
+
     </div>
 </template>
