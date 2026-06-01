@@ -48,6 +48,14 @@ const form = useForm({
 const isCacRoleSelected   = computed(() => form.roles.includes('cac'));
 const isItFilialeSelected = computed(() => form.roles.includes('it_filiale'));
 
+watch(isCacRoleSelected, (selected) => {
+    if (selected) {
+        form.type_compte = 'externe';
+    } else if (!editingUser.value) {
+        form.type_compte = 'interne';
+    }
+});
+
 const permissionsFromRoles = computed(() => {
     const set = new Set();
     form.roles.forEach(roleName => {

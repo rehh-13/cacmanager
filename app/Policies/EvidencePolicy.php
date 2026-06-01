@@ -19,9 +19,11 @@ class EvidencePolicy
     {
         $audit = $evidence->besoin->audit;
 
-        // CAC : ne voit les évidences QUE si l'audit est publié
+        // CAC : voit les évidences dès que l'audit est publié (et toutes les phases suivantes)
         if ($user->hasRole('cac')) {
-            return $audit->statut_audit === 'publie_cac'
+            $statesVisibleByCac = ['publie_cac', 'approuve', 'non_conforme', 'cloture'];
+
+            return in_array($audit->statut_audit, $statesVisibleByCac)
                 && $this->userIsCacOnAudit($user, $audit);
         }
 

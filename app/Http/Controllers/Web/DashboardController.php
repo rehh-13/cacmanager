@@ -15,10 +15,10 @@ class DashboardController extends Controller
         $service = new DashboardService($request->user());
 
         return Inertia::render('Dashboard', [
-            'stats'           => $service->getStats(),
-            'audits_by_status' => $service->getAuditsByStatus(),
-            'recent_audits'   => $service->getRecentAudits(),
-            'recent_activity' => $service->getRecentActivity(),
+            'stats'             => $service->getStats(),
+            'audits_by_status'  => $service->getAuditsByStatus(),
+            'recent_audits'     => $service->getRecentAudits(),
+            'audits_by_country' => $service->getAuditsByCountry(),
         ]);
     }
 }

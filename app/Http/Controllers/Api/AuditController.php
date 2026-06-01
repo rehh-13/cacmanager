@@ -42,7 +42,7 @@ class AuditController extends Controller
         }
 
         $audits = $query->latest('created_at')
-            ->paginate($request->integer('per_page', 15));
+            ->paginate($this->perPage($request));
 
         return AuditResource::collection($audits);
     }

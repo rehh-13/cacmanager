@@ -41,7 +41,7 @@ class BesoinController extends Controller
         }
 
         return BesoinResource::collection(
-            $query->latest()->paginate($request->integer('per_page', 15))
+            $query->latest()->paginate($this->perPage($request))
         );
     }
 

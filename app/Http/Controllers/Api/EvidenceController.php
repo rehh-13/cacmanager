@@ -38,7 +38,7 @@ class EvidenceController extends Controller
         }
 
         return EvidenceResource::collection(
-            $query->latest('uploaded_at')->paginate($request->integer('per_page', 15))
+            $query->latest('uploaded_at')->paginate($this->perPage($request))
         );
     }
 

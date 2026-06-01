@@ -23,7 +23,7 @@ class EvidenceValidee extends Notification
         $evidence = $this->validation->evidence;
         $besoin   = $evidence->besoin;
         $audit    = $besoin->audit;
-        $url      = url('/besoins/' . $besoin->id_besoin);
+        $url      = route('besoins.show', $besoin->id_besoin);
 
         $message = (new MailMessage)
             ->subject('[CAC Manager] Évidence validée — ' . $evidence->nom_original)

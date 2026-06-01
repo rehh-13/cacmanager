@@ -18,7 +18,7 @@ class ObservationController extends Controller
         $this->authorize('viewAny', Observation::class);
 
         $user = $request->user();
-        $query = Observation::query()->with(['audit', 'besoin', 'createur']);
+        $query = Observation::query()->with(['audit', 'besoin', 'createur', 'responsable']);
 
         if ($idAudit = $request->query('audit')) {
             $query->where('id_audit', $idAudit);
@@ -36,7 +36,7 @@ class ObservationController extends Controller
         }
 
         return ObservationResource::collection(
-            $query->latest()->paginate($request->integer('per_page', 15))
+            $query->latest()->paginate($this->perPage($request))
         );
     }
 

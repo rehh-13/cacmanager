@@ -22,7 +22,7 @@ class EvidenceSoumise extends Notification
     {
         $besoin = $this->evidence->besoin;
         $audit  = $besoin->audit;
-        $url    = url('/besoins/' . $besoin->id_besoin);
+        $url    = route('besoins.show', $besoin->id_besoin);
 
         return (new MailMessage)
             ->subject('[CAC Manager] Nouvelle évidence à valider — ' . $audit->reference_audit)

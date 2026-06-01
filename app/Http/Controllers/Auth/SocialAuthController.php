@@ -13,7 +13,9 @@ class SocialAuthController extends Controller
     {
         return Socialite::driver('azure')
             ->stateless()
-            ->setHttpClient(new \GuzzleHttp\Client(['verify' => false]));
+            ->setHttpClient(new \GuzzleHttp\Client([
+                'verify' => 'C:/xampp_new/php/extras/ssl/cacert.pem',
+            ]));
     }
 
     public function redirect()
@@ -24,8 +26,9 @@ class SocialAuthController extends Controller
     public function callback()
     {
         $microsoftUser = $this->driver()->user();
+        $microsoftIdHash = hash('sha256', $microsoftUser->getId());
 
-        $user = User::where('microsoft_id', $microsoftUser->getId())->first()
+        $user = User::where('microsoft_id_hash', $microsoftIdHash)->first()
             ?? User::where('email', $microsoftUser->getEmail())->first();
 
         if ($user) {

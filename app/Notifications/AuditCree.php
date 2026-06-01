@@ -20,7 +20,7 @@ class AuditCree extends Notification
 
     public function toMail(object $notifiable): MailMessage
     {
-        $url = url('/audits/' . $this->audit->id_audit);
+        $url = route('audits.show', $this->audit->id_audit);
 
         return (new MailMessage)
             ->subject('[CAC Manager] Nouvel audit assigné — ' . $this->audit->reference_audit)

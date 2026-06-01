@@ -32,6 +32,8 @@ class User extends Authenticatable
     protected $hidden = [
         'password',
         'remember_token',
+        'microsoft_id',
+        'microsoft_id_hash',
     ];
 
     // Champs sensibles à ne jamais logger
@@ -41,8 +43,20 @@ class User extends Authenticatable
     {
         return [
             'email_verified_at' => 'datetime',
-            'password' => 'hashed',
+            'password'          => 'hashed',
+            'telephone'         => 'encrypted',
+            'microsoft_id'      => 'encrypted',
         ];
+    }
+
+    // ─── Hooks ─────────────────────────────────────────
+    protected static function booted(): void
+    {
+        static::saving(function (User $user) {
+            if ($user->isDirty('microsoft_id') && $user->microsoft_id) {
+                $user->microsoft_id_hash = hash('sha256', $user->microsoft_id);
+            }
+        });
     }
 
     // ─── Accesseurs ────────────────────────────────────

@@ -5,7 +5,9 @@ namespace App\Services;
 use App\Models\Audit;
 use App\Models\Besoin;
 use App\Models\Evidence;
+use App\Models\Filiale;
 use App\Models\Observation;
+use App\Models\Pays;
 use App\Models\Recommandation;
 use App\Models\RapportAudit;
 use App\Models\User;
@@ -201,6 +203,38 @@ class DashboardService
                     : 'Système',
                 'created_at'   => $log->created_at->diffForHumans(),
             ])
+            ->toArray();
+    }
+
+    /**
+     * Répartition des audits par pays pour la carte Afrique de l'Ouest.
+     */
+    public function getAuditsByCountry(): array
+    {
+        $query = $this->user->hasRole('it_filiale')
+            ? Audit::query()->whereIn('id_filiale', $this->user->filiales()->pluck('filiales.id_filiale'))
+            : Audit::query();
+
+        $auditsByFiliale = $query
+            ->with('filiale')
+            ->get()
+            ->groupBy(fn($a) => $a->filiale?->id_pays);
+
+        return Pays::where('statut', 'actif')
+            ->get()
+            ->map(function ($pays) use ($auditsByFiliale) {
+                $audits = $auditsByFiliale->get($pays->id_pays, collect());
+                return [
+                    'code_iso' => $pays->code_iso,
+                    'libelle'  => $pays->libelle,
+                    'total'    => $audits->count(),
+                    'en_cours' => $audits->whereNotIn('statut_audit', ['cloture', 'approuve'])->count(),
+                    'statuts'  => $audits->groupBy('statut_audit')
+                        ->map(fn($g) => $g->count())
+                        ->toArray(),
+                ];
+            })
+            ->values()
             ->toArray();
     }
 

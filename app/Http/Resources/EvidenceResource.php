@@ -17,7 +17,6 @@ class EvidenceResource extends JsonResource
             'mime_type'       => $this->mime_type,
             'taille_octets'   => $this->taille_octets,
             'taille_humaine'  => $this->tailleHumaine(),
-            'checksum'        => $this->checksum_sha256,
             'version'         => $this->version,
             'is_active'       => $this->is_active,
             'statut'          => $this->statut_evidence,

@@ -1,8 +1,9 @@
 <script setup>
 import AppLayout from '@/Layouts/AppLayout.vue';
 import StatusBadge from '@/Components/StatusBadge.vue';
+import WestAfricaMap from '@/Components/WestAfricaMap.vue';
 import { Link, usePage } from '@inertiajs/vue3';
-import { computed } from 'vue';
+import { computed, ref } from 'vue';
 import { useI18n } from 'vue-i18n';
 
 const { t } = useI18n();
@@ -11,8 +12,34 @@ const props = defineProps({
     stats: Object,
     audits_by_status: Array,
     recent_audits: Array,
-    recent_activity: Array,
+    audits_by_country: { type: Array, default: () => [] },
 });
+
+const selectedCountry = ref(null);
+
+function openCountryModal(country) {
+    if (country.total > 0) selectedCountry.value = country;
+}
+function closeModal() {
+    selectedCountry.value = null;
+}
+
+const statusLabels = {
+    en_preparation: 'En préparation',
+    en_validation:  'En validation',
+    publie_cac:     'Publié CAC',
+    approuve:       'Approuvé',
+    non_conforme:   'Non conforme',
+    cloture:        'Clôturé',
+};
+const statusColors = {
+    en_preparation: 'bg-gray-100 text-gray-700',
+    en_validation:  'bg-blue-100 text-blue-700',
+    publie_cac:     'bg-yellow-100 text-yellow-700',
+    approuve:       'bg-green-100 text-green-700',
+    non_conforme:   'bg-red-100 text-red-700',
+    cloture:        'bg-gray-200 text-gray-600',
+};
 
 const user  = computed(() => usePage().props.auth.user);
 const roles = computed(() => user.value?.roles || []);
@@ -34,9 +61,6 @@ function statusBarColor(statut) {
     }[statut] || 'bg-nsia-gray-400';
 }
 
-function eventEmoji(event) {
-    return { created: '✨', updated: '✏️', deleted: '🗑️' }[event] || '·';
-}
 </script>
 
 <template>
@@ -115,6 +139,15 @@ function eventEmoji(event) {
                 </div>
             </div>
 
+            <!-- Carte Afrique de l'Ouest -->
+            <div class="bg-white rounded-lg shadow-sm border border-nsia-gray-200 p-6">
+                <h3 class="text-lg font-bold text-nsia-blue mb-4">Couverture géographique</h3>
+                <WestAfricaMap
+                    :audits-by-country="audits_by_country"
+                    @select-country="openCountryModal"
+                />
+            </div>
+
             <div class="grid grid-cols-1 lg:grid-cols-3 gap-6">
                 <div class="bg-white rounded-lg shadow-sm border border-nsia-gray-200 p-6 lg:col-span-2">
                     <h3 class="text-lg font-bold text-nsia-blue mb-4">{{ t('dashboard.by_status') }}</h3>
@@ -154,25 +187,54 @@ function eventEmoji(event) {
                 </div>
             </div>
 
-            <div class="bg-white rounded-lg shadow-sm border border-nsia-gray-200 p-6">
-                <h3 class="text-lg font-bold text-nsia-blue mb-4">{{ t('dashboard.activity') }}</h3>
-                <div class="space-y-2">
-                    <div v-for="log in recent_activity" :key="log.id"
-                        class="flex items-start space-x-3 px-3 py-2 rounded hover:bg-nsia-gray-50 transition">
-                        <span class="text-lg leading-none mt-0.5">{{ eventEmoji(log.event) }}</span>
-                        <div class="flex-1 text-sm">
-                            <div class="text-nsia-gray-700">
-                                <span class="font-semibold text-nsia-blue">{{ log.causer }}</span>
-                                · {{ log.description }}
-                            </div>
-                            <div class="text-xs text-nsia-gray">{{ log.created_at }}</div>
+        </div>
+
+        <!-- Modal détail pays -->
+        <Transition name="fade">
+            <div v-if="selectedCountry" class="fixed inset-0 z-50 flex items-center justify-center p-4">
+                <!-- Backdrop -->
+                <div class="absolute inset-0 bg-black/50" @click="closeModal" />
+
+                <!-- Contenu -->
+                <div class="relative bg-white rounded-xl shadow-xl w-full max-w-md p-6 z-10">
+                    <div class="flex items-start justify-between mb-4">
+                        <div>
+                            <h3 class="text-xl font-bold text-nsia-blue">{{ selectedCountry.libelle }}</h3>
+                            <p class="text-sm text-gray-500 mt-0.5">{{ selectedCountry.total }} audit(s) au total</p>
+                        </div>
+                        <button @click="closeModal" class="text-gray-400 hover:text-gray-600 text-2xl leading-none">&times;</button>
+                    </div>
+
+                    <!-- Répartition par statut -->
+                    <div class="space-y-2">
+                        <div
+                            v-for="(count, statut) in selectedCountry.statuts"
+                            :key="statut"
+                            class="flex items-center justify-between px-3 py-2 rounded-lg"
+                            :class="statusColors[statut] || 'bg-gray-100 text-gray-700'"
+                        >
+                            <span class="text-sm font-medium">{{ statusLabels[statut] || statut }}</span>
+                            <span class="font-bold">{{ count }}</span>
+                        </div>
+                        <div v-if="!Object.keys(selectedCountry.statuts).length"
+                            class="text-center text-sm text-gray-400 py-4">
+                            Aucun audit enregistré
                         </div>
                     </div>
-                    <div v-if="recent_activity.length === 0" class="text-center text-sm text-nsia-gray py-4">
-                        {{ t('dashboard.no_activity') }}
-                    </div>
+
+                    <Link
+                        :href="route('audits.index')"
+                        class="mt-4 block text-center text-sm font-semibold text-nsia-blue hover:underline"
+                    >
+                        Voir tous les audits →
+                    </Link>
                 </div>
             </div>
-        </div>
+        </Transition>
     </AppLayout>
 </template>
+
+<style scoped>
+.fade-enter-active, .fade-leave-active { transition: opacity 0.2s; }
+.fade-enter-from, .fade-leave-to { opacity: 0; }
+</style>

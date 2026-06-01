@@ -24,7 +24,7 @@ class RappelEcheanceBesoin extends Notification
     public function toMail(object $notifiable): MailMessage
     {
         $audit = $this->besoin->audit;
-        $url   = url('/besoins/' . $this->besoin->id_besoin);
+        $url   = route('besoins.show', $this->besoin->id_besoin);
 
         if ($this->joursRestants > 0) {
             $urgenceTexte = $this->joursRestants === 1

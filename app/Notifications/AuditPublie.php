@@ -20,7 +20,7 @@ class AuditPublie extends Notification
 
     public function toMail(object $notifiable): MailMessage
     {
-        $url = url('/audits/' . $this->audit->id_audit);
+        $url = route('audits.show', $this->audit->id_audit);
         $besoinsCount = $this->audit->besoins()->count();
         $evidencesCount = \App\Models\Evidence::whereIn(
             'id_besoin',

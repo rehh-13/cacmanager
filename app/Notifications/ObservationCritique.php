@@ -21,7 +21,7 @@ class ObservationCritique extends Notification
     public function toMail(object $notifiable): MailMessage
     {
         $audit = $this->observation->audit;
-        $url = url('/audits/' . $audit->id_audit);
+        $url = route('audits.show', $audit->id_audit);
 
         $typeLabels = [
             'remarque'       => 'Remarque',

@@ -14,8 +14,8 @@ class UploadEvidenceRequest extends FormRequest
 
     public function rules(): array
     {
-        $maxKb = config('cac.evidences.max_size_mb') * 1024;
-        $extensions = implode(',', config('cac.evidences.allowed_extensions'));
+        $maxKb     = config('cac.evidences.max_size_mb') * 1024;
+        $mimeTypes = implode(',', config('cac.evidences.allowed_mimes'));
 
         return [
             'id_besoin'   => ['required', 'integer', 'exists:besoins,id_besoin'],
@@ -25,7 +25,7 @@ class UploadEvidenceRequest extends FormRequest
                 'required',
                 'file',
                 "max:{$maxKb}",
-                "mimes:{$extensions}",
+                "mimetypes:{$mimeTypes}",
             ],
         ];
     }
@@ -34,8 +34,8 @@ class UploadEvidenceRequest extends FormRequest
     {
         $maxMb = config('cac.evidences.max_size_mb');
         return [
-            'fichier.max'   => "Le fichier ne doit pas dépasser {$maxMb} Mo.",
-            'fichier.mimes' => 'Format de fichier non autorisé.',
+            'fichier.max'       => "Le fichier ne doit pas dépasser {$maxMb} Mo.",
+            'fichier.mimetypes' => 'Format de fichier non autorisé. Types acceptés : PDF, Word, Excel, images (PNG/JPG), ZIP, CSV.',
         ];
     }
 }

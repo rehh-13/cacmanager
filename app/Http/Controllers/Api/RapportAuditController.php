@@ -35,7 +35,7 @@ class RapportAuditController extends Controller
         }
 
         return RapportAuditResource::collection(
-            $query->latest('generated_at')->paginate($request->integer('per_page', 15))
+            $query->latest('generated_at')->paginate($this->perPage($request))
         );
     }
 

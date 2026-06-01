@@ -195,7 +195,7 @@ class AuditController extends Controller
                 'cloturer'       => $user->can('cloturer', $audit),
                 'addBesoin'      => $user->hasRole('cac') && ! $audit->isReadOnly(),
                 'addObservation' => $user->hasRole('cac') && ! $audit->isReadOnly(),
-                'genererRapport' => $user->hasRole('cac') && $audit->equipeCac->membres()->where('users.id', $user->id)->exists() && $audit->isPublieCac(),
+                'genererRapport' => $user->hasRole('cac') && $audit->equipeCac->membres->contains('id', $user->id) && $audit->isPublieCac(),
                 'reaudit'        => $user->hasAnyRole(['admin_it', 'gestionnaire_audit']) && $audit->statut_audit === 'non_conforme',
                 'updateSuivi'    => $user->hasAnyRole(['admin_it', 'gestionnaire_audit', 'it_filiale']),
             ],
@@ -274,19 +274,22 @@ class AuditController extends Controller
 
         // Copier les besoins de l'audit original (sans les évidences)
         $audit->load('besoins');
-        foreach ($audit->besoins as $index => $besoin) {
-            \App\Models\Besoin::create([
-                'id_audit'           => $reaudit->id_audit,
-                'reference_besoin'   => sprintf('B-%03d', $index + 1),
-                'intitule'           => $besoin->intitule,
-                'description'        => $besoin->description,
-                'statut_besoin'      => 'brouillon',
-                'verrouille'         => false,
-                'responsable_it_id'  => $besoin->responsable_it_id,
-                'date_echeance'      => $besoin->date_echeance,
-                'created_by'         => $request->user()->id,
-            ]);
-        }
+        $now = now();
+        $besoinsData = $audit->besoins->values()->map(fn($besoin, $index) => [
+            'id_audit'          => $reaudit->id_audit,
+            'reference_besoin'  => sprintf('B-%03d', $index + 1),
+            'intitule'          => $besoin->intitule,
+            'description'       => $besoin->description,
+            'statut_besoin'     => 'brouillon',
+            'verrouille'        => false,
+            'responsable_it_id' => $besoin->responsable_it_id,
+            'date_echeance'     => $besoin->date_echeance,
+            'created_by'        => $request->user()->id,
+            'created_at'        => $now,
+            'updated_at'        => $now,
+        ])->toArray();
+
+        \App\Models\Besoin::insert($besoinsData);
 
         return redirect()
             ->route('audits.show', $reaudit->id_audit)

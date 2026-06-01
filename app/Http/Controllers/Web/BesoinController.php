@@ -198,12 +198,12 @@ class BesoinController extends Controller
                     'statut'       => $e->statut_evidence,
                     'uploader'     => $e->uploader->full_name,
                     'uploaded_at'  => $e->uploaded_at->format('d/m/Y H:i'),
-                    'derniere_validation' => $e->validations->sortByDesc('validated_at')->first()
+                    'derniere_validation' => ($lastValidation = $e->validations->sortByDesc('validated_at')->first())
                         ? [
-                            'decision'     => $e->validations->sortByDesc('validated_at')->first()->decision,
-                            'commentaire'  => $e->validations->sortByDesc('validated_at')->first()->commentaire,
-                            'validateur'   => $e->validations->sortByDesc('validated_at')->first()->validateur?->full_name,
-                            'validated_at' => $e->validations->sortByDesc('validated_at')->first()->validated_at->format('d/m/Y H:i'),
+                            'decision'     => $lastValidation->decision,
+                            'commentaire'  => $lastValidation->commentaire,
+                            'validateur'   => $lastValidation->validateur?->full_name,
+                            'validated_at' => $lastValidation->validated_at->format('d/m/Y H:i'),
                           ]
                         : null,
                     'can' => [
@@ -230,13 +230,15 @@ class BesoinController extends Controller
             abort(403);
         }
 
-        $maxKb = config('cac.evidences.max_size_mb') * 1024;
-        $extensions = implode(',', config('cac.evidences.allowed_extensions'));
+        $maxKb     = config('cac.evidences.max_size_mb') * 1024;
+        $mimeTypes = implode(',', config('cac.evidences.allowed_mimes'));
 
         $request->validate([
             'titre'       => ['nullable', 'string', 'max:255'],
             'commentaire' => ['nullable', 'string', 'max:1000'],
-            'fichier'     => ['required', 'file', "max:{$maxKb}", "mimes:{$extensions}"],
+            'fichier'     => ['required', 'file', "max:{$maxKb}", "mimetypes:{$mimeTypes}"],
+        ], [
+            'fichier.mimetypes' => 'Format de fichier non autorisé. Types acceptés : PDF, Word, Excel, images (PNG/JPG), ZIP, CSV.',
         ]);
 
         Evidence::uploadPourBesoin(
